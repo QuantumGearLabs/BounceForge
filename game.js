@@ -2029,13 +2029,13 @@ function render(){
 
   if(b.collected)continue;
 
-  const c={
+  const c=(b.type==="normal"&&shopItems.find(x=>x[0]===progress.ballSkin&&x[4]==="ball")?.[3])||({
    snowball:"#e8faff",
    normal:themeColor("#ffdd33","#a9faff"),
    basketball:"#ff8800",
    "bowling ball":"#777799",
    "tennis ball":"#ccff33"
-  }[b.type]||themeColor("#ffdd33","#a9faff");
+  }[b.type]||themeColor("#ffdd33","#a9faff"));
 
   rect(
    b.x-b.r*.7,b.y-b.r,
@@ -2160,7 +2160,6 @@ function loop(now){
  if(!page)render();
 
  raf=requestAnimationFrame(loop);
-const sharedLevel=new URLSearchParams(location.search).get('level');if(sharedLevel)openSharedMachine(sharedLevel);
 }
 
 // FULL SCREEN PAGES
@@ -3475,9 +3474,13 @@ async function developerLog(){
 }
 
 function coinBalance(){return Math.max(0,Math.floor(Number(progress.coins)||0));}
-const shopItems=[["cyan","Cyan interface",60,"#70eaff"],["gold","Gold interface",120,"#ffcc55"],["rose","Rose interface",180,"#ff82b0"],["violet","Violet interface",240,"#bba0ff"]];
-function applyCosmetic(){const item=shopItems.find(x=>x[0]===progress.equipped);root.style.outline=item?"5px solid "+item[3]:"none";root.style.outlineOffset="-5px";heading.style.color=item?item[3]:"";}
-function coinShop(){const p=openPage("COIN SHOP");paragraph(p,"Balance: "+coinBalance()+" coins. Earn 30 coins per new campaign star. Replaying only pays for improved stars. Free Build awards nothing.");progress.owned ||= [];for(const [id,name,price,color] of shopItems){const owned=progress.owned.includes(id);button(name+" | "+(owned?"EQUIP":price+" coins"),color,()=>{if(!owned){if(coinBalance()<price){paragraph(p,"Not enough coins.");return;}progress.coins=coinBalance()-price;progress.owned.push(id);}progress.equipped=id;applyCosmetic();save();coinShop();},p);}button("DEFAULT STYLE","#335577",()=>{progress.equipped=null;applyCosmetic();save();coinShop();},p);}
+const shopItems=[
+["cyan","Cyan laboratory",60,"#70eaff","lab"],["gold","Golden laboratory",120,"#ffcc55","lab"],["rose","Rose laboratory",180,"#ff82b0","lab"],["violet","Violet laboratory",240,"#bba0ff","lab"],["emerald","Emerald reactor lab",300,"#45ed91","lab"],["inferno","Inferno lab",360,"#ff5733","lab"],
+["ice","Frozen ball",90,"#b5edff","ball"],["ruby","Ruby ball",120,"#ff315c","ball"],["lime","Radioactive ball",150,"#9dff24","ball"],["sun","Solar ball",210,"#ffb52e","ball"],["void","Void ball",300,"#8866ee","ball"],["diamond","Diamond ball",450,"#eaffff","ball"],
+["grid","Precision grid",90,"#335577","tool"],["counter","Parts inspector",120,"#335577","tool"],["blueprint","Blueprint exporter",180,"#335577","tool"],["slow","Slow-motion camera",240,"#335577","tool"]];
+function applyCosmetic(){const item=shopItems.find(x=>x[0]===progress.equipped&&x[4]==="lab");root.style.outline=item?"5px solid "+item[3]:"none";root.style.outlineOffset="-5px";heading.style.color=item?item[3]:"";root.style.background=item?item[3]+"22":themeColor("#101020","#081725");}
+function useShopTool(id){if(id==="grid"){settings.snap=!settings.snap;say("PRECISION SNAP "+(settings.snap?"ON":"OFF"));}if(id==="counter"){const counts={};for(const o of objects)counts[o.type]=(counts[o.type]||0)+1;alert(Object.entries(counts).map(([k,v])=>k+": "+v).join("\\n")||"No parts");}if(id==="blueprint"){const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="bounceforge-blueprint.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}if(id==="slow"){speed=.25;speedButton.textContent="0.25x";say("SLOW MOTION ENABLED");}save();}
+function coinShop(){const p=openPage("COIN SHOP");paragraph(p,"Balance: "+coinBalance()+" coins | 30 coins per new campaign star. Free Build awards nothing.");progress.owned ||= [];for(const [category,title] of [["lab","LABORATORY SKINS"],["ball","BALL SKINS"],["tool","ENGINEERING TOOLS"]]){section(p,title);for(const [id,name,price,color,kind] of shopItems.filter(x=>x[4]===category)){const owned=progress.owned.includes(id);button(name+" | "+(owned?(kind==="tool"?"USE":"EQUIP"):price+" coins"),color,()=>{if(!owned){if(coinBalance()<price){paragraph(p,"Not enough coins.");return;}progress.coins=coinBalance()-price;progress.owned.push(id);}if(kind==="lab")progress.equipped=id;if(kind==="ball")progress.ballSkin=id;applyCosmetic();save();if(kind==="tool"){closePage();useShopTool(id);}else coinShop();},p);}}button("DEFAULT SKINS","#335577",()=>{progress.equipped=null;progress.ballSkin=null;applyCosmetic();save();coinShop();},p);}
 let raceRoom=null;
 async function submitRace(){const room=raceRoom;if(!room||room.level!==level||!session)return;await request("/rest/v1/bf_race_results?on_conflict=room,player_id","POST",{room:room.code,player_id:session.user.id,player:username,frames,parts:objects.filter(o=>!o.locked).length},await token(),"resolution=merge-duplicates,return=minimal");say("RACE RESULT SUBMITTED");}
 function multiplayerPage(){const p=openPage("MULTIPLAYER RACE");paragraph(p,"Race friends on the same campaign puzzle. Compare results by simulation frames and parts. This is asynchronous competitive multiplayer, not live co-building.");if(!session){button("SIGN IN","#335577",accountPage,p);return;}const msg=el("p","");p.appendChild(msg);const input=el("input");input.placeholder="Room code";input.maxLength=12;p.appendChild(input);async function join(code){try{const rows=await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(code),"GET",undefined,await token());if(!rows.length)throw Error("Room not found");raceRoom=rows[0];multiplayerPage();}catch(e){msg.textContent=e.message;}}button("CREATE ROOM","#008855",async()=>{try{const code=crypto.randomUUID().slice(0,8);const room={code,level:Math.floor(Math.random()*50),owner_id:session.user.id};await request("/rest/v1/bf_race_rooms","POST",room,await token(),"return=minimal");raceRoom=room;multiplayerPage();}catch(e){msg.textContent=e.message;}},p);button("JOIN ROOM","#335577",()=>join(input.value.trim().toLowerCase()),p);if(raceRoom){paragraph(p,"Room: "+raceRoom.code+" | Level "+(raceRoom.level+1));button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);button("RACE NOW","#008855",()=>loadLevel(raceRoom.level),p);button("REFRESH RESULTS","#335577",async()=>{try{const rows=await request("/rest/v1/bf_race_results?room=eq."+raceRoom.code+"&select=player,frames,parts&order=frames.asc,parts.asc","GET",undefined,await token());msg.textContent=rows.map((x,i)=>(i+1)+". "+x.player+" | "+x.frames+" frames | "+x.parts+" parts").join(" / ")||"No results yet";}catch(e){msg.textContent=e.message;}},p);button("LEAVE ROOM","#883333",()=>{raceRoom=null;multiplayerPage();},p);}}
@@ -3512,7 +3515,7 @@ if(session)readCloud().then(d=>{if(d&&!disposed){applyCloud(d);mainMenu();}else 
 setTool("ramp");
 applyCosmetic();
 mainMenu();
-
+const sharedLevel=new URLSearchParams(location.search).get("level");if(sharedLevel)openSharedMachine(sharedLevel);
 raf=requestAnimationFrame(loop);
 
 console.log(
