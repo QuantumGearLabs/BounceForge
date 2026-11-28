@@ -2158,6 +2158,7 @@ function loop(now){
  if(!page)render();
 
  raf=requestAnimationFrame(loop);
+const sharedLevel=new URLSearchParams(location.search).get('level');if(sharedLevel)openSharedMachine(sharedLevel);
 }
 
 // FULL SCREEN PAGES
@@ -2520,6 +2521,9 @@ function mainMenu(){
 
   ["ONLINE LEADERBOARD",leaderboardPage,"#225544"],
   ["DEVELOPER LOG",developerLog,"#664422"],
+ ["QUICK START TUTORIAL",quickStart,"#226677"],
+ ["WEEKLY CHALLENGE",weeklyChallenge,"#664422"],
+ ["SHARE BOUNCEFORGE",shareGame,"#335577"],
  ["COMMUNITY WORKSHOP",workshopPage,"#225544"],
  ["ENGINEER PROFILE",engineerProfile,"#225544"],
  ["DAILY CHALLENGE",dailyPuzzle,"#664422"],
@@ -3466,6 +3470,12 @@ async function developerLog(){
  }catch(e){msg.textContent='ERROR: '+e.message;}
 }
 
+function shareLink(url){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>say("LINK COPIED")).catch(()=>prompt("Copy this link:",url));}else prompt("Copy this link:",url);}
+function shareGame(){shareLink(new URL("./",location.href).href);}
+function quickStart(){const p=openPage("QUICK START TUTORIAL");paragraph(p,"1. Select a ramp from the inventory. 2. Drag on the board to draw a slope. 3. Press RUN to test your machine. 4. Reset and adjust your design until the ball reaches the goal.");button("TRY A PRACTICE MACHINE","#008855",()=>{freeBuild();goal={x:750,y:450,w:100,h:70};objects=[object("ramp",70,160,350,240,true)];reset();setTool("ramp");say("PRACTICE: draw a ramp toward the goal, then press RUN.");},p);button("START CAMPAIGN","#335577",()=>loadLevel(0),p);}
+function weeklyChallenge(){const p=openPage("WEEKLY ENGINEERING CHALLENGE");const n=Math.floor(Date.now()/604800000)%50;paragraph(p,"This week's campaign challenge: level "+(n+1)+". Try to win with as few added components as possible.");button("PLAY WEEKLY CHALLENGE","#008855",()=>loadLevel(n),p);}
+function playWorkshopMachine(m){const s=copy(m);if(!Array.isArray(s.objects)||s.objects.length>500||s.objects.some(o=>!types[o.type])||!s.spawn||!s.goal)throw Error("Invalid machine");mode="community";history=[];future=[];restore(s);nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();}
+async function openSharedMachine(id){const p=openPage("SHARED COMMUNITY MACHINE");try{if(!/^[a-zA-Z0-9-]{1,80}$/.test(id))throw Error("Invalid link");const rows=await request("/rest/v1/tim_workshop?select=machine,title&id=eq."+encodeURIComponent(id),"GET",undefined,session?await token():undefined);if(!rows.length)throw Error("Machine unavailable");paragraph(p,rows[0].title);button("PLAY MACHINE","#008855",()=>{try{playWorkshopMachine(rows[0].machine);}catch(e){say(e.message);}},p);}catch(e){paragraph(p,e.message);}}
 async function workshopPage(){
  const p=openPage('COMMUNITY WORKSHOP');const msg=el('p','LOADING...');p.appendChild(msg);
  const ep='/rest/v1/tim_workshop';
@@ -3474,6 +3484,7 @@ async function workshopPage(){
  try{const t=session?await token():undefined;const rows=await request(ep+'?select=id,owner_id,author,title,machine,created_at,tim_ratings(stars)&order=created_at.desc&limit=50','GET',undefined,t);msg.textContent=rows.length?'LATEST COMMUNITY MACHINES':'NO MACHINES YET';
  for(const r of rows){const c=el('div','',{padding:'12px',border:'2px solid #555577',margin:'8px 0'});p.appendChild(c);const ratings=r.tim_ratings||[];paragraph(c,r.title+' — '+r.author+' | '+(ratings.length?(ratings.reduce((a,b)=>a+b.stars,0)/ratings.length).toFixed(1)+' / 5 ('+ratings.length+')':'Not rated'));
  button('PLAY / EDIT','#008855',()=>{try{const s=copy(r.machine);if(!Array.isArray(s.objects)||s.objects.length>500||s.objects.some(o=>!types[o.type])||!s.spawn||!s.goal)throw Error('Invalid machine');mode='community';history=[];future=[];restore(s);nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();}catch(e){msg.textContent=e.message;}},c);
+ button("COPY LEVEL LINK","#335577",()=>{const u=new URL("./play.html",location.href);u.searchParams.set("level",r.id);shareLink(u.href);},c);
  if(session){for(let stars=1;stars<=5;stars++)button(String(stars)+' ★','#665522',async()=>{try{await request('/rest/v1/tim_ratings?on_conflict=level_id,player_id','POST',{level_id:r.id,player_id:session.user.id,stars},await token(),'resolution=merge-duplicates,return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);if(session.user.id===r.owner_id||session.user.id===LOG_ADMIN)button('REMOVE','#883333',async()=>{if(!confirm('Remove this machine?'))return;try{await request(ep+'?id=eq.'+r.id,'DELETE',undefined,await token(),'return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);}
  }
  }catch(e){msg.textContent='ERROR: '+e.message;}
