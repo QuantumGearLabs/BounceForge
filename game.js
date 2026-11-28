@@ -1,7 +1,7 @@
 (()=>{
 "use strict";
  
-// BOUNCING BALLS 4.4
+// BOUNCEFORGE 4.4
 // CHRISTMAS DAWN
 
 window.TIM?.destroy?.();
@@ -214,7 +214,7 @@ const header=el("div","",{
  flexWrap:"wrap",gap:"10px"
 });
 
-const heading=el("strong","BOUNCING BALLS 4.4",{
+const heading=el("strong","BOUNCEFORGE 4.4",{
  color:themeColor("#ffdd33","#a9faff"),fontSize:"18px"
 });
 
@@ -268,7 +268,7 @@ stage.appendChild(crt);
 
 root.append(
  header,controls,toolbar,status,stage,
- el("div","QUANTUMWORKS | CHRISTMAS DAWN 4.4",{
+ el("div","QUANTUMGEAR LABS | CHRISTMAS DAWN 4.4",{
   textAlign:"center",color:"#ff9955",
   background:themeColor("#202038","#102c40"),padding:"8px"
  })
@@ -2249,7 +2249,7 @@ function mainMenu(){
  }
 
  center.appendChild(el(
-  "div","QUANTUMWORKS PRESENTS",{
+  "div","QUANTUMGEAR LABS PRESENTS",{
    color:"#ffcc55",
    letterSpacing:"4px",
    fontSize:"15px",
@@ -2258,7 +2258,7 @@ function mainMenu(){
  ));
 
  center.appendChild(el(
-  "h1","BOUNCING BALLS",{
+  "h1","BOUNCEFORGE",{
    color:themeColor("#ffdd55","#a9faff"),
    fontSize:"clamp(30px,5vw,65px)",
    lineHeight:"1.05",
@@ -3493,7 +3493,7 @@ mainMenu();
 raf=requestAnimationFrame(loop);
 
 console.log(
- "%c BOUNCING BALLS 4.4 ",
+ "%c BOUNCEFORGE 4.4 ",
  "background:#ffdd55;color:#000;font-weight:bold"
 );
 
