@@ -268,7 +268,7 @@ stage.appendChild(crt);
 
 root.append(
  header,controls,toolbar,status,stage,
- el("div","CHRISTMAS DAWN 4.4",{
+ el("div","QUANTUMWORKS | CHRISTMAS DAWN 4.4",{
   textAlign:"center",color:"#ff9955",
   background:themeColor("#202038","#102c40"),padding:"8px"
  })
@@ -2249,7 +2249,7 @@ function mainMenu(){
  }
 
  center.appendChild(el(
-  "div","",{
+  "div","QUANTUMWORKS PRESENTS",{
    color:"#ffcc55",
    letterSpacing:"4px",
    fontSize:"15px",
