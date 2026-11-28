@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://quantumgearlabs.github.io/index.html/sitemap.xml
