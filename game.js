@@ -1,10 +1,8 @@
 (()=>{
 "use strict";
  
-// THE INCREDIBLE MACHINE 4.4
+// BOUNCING BALLS 4.4
 // CHRISTMAS DAWN
-// VICTOR'S STUDIOS PRESENTS
-// CREDITS TO LUCAS LI
 
 window.TIM?.destroy?.();
 
@@ -216,7 +214,7 @@ const header=el("div","",{
  flexWrap:"wrap",gap:"10px"
 });
 
-const heading=el("strong","THE INCREDIBLE MACHINE 4.4",{
+const heading=el("strong","BOUNCING BALLS 4.4",{
  color:themeColor("#ffdd33","#a9faff"),fontSize:"18px"
 });
 
@@ -270,7 +268,7 @@ stage.appendChild(crt);
 
 root.append(
  header,controls,toolbar,status,stage,
- el("div","VICTOR'S STUDIOS | CREDITS TO LUCAS LI",{
+ el("div","CHRISTMAS DAWN 4.4",{
   textAlign:"center",color:"#ff9955",
   background:themeColor("#202038","#102c40"),padding:"8px"
  })
@@ -2251,7 +2249,7 @@ function mainMenu(){
  }
 
  center.appendChild(el(
-  "div","VICTOR'S STUDIOS PRESENTS",{
+  "div","",{
    color:"#ffcc55",
    letterSpacing:"4px",
    fontSize:"15px",
@@ -2260,7 +2258,7 @@ function mainMenu(){
  ));
 
  center.appendChild(el(
-  "h1","THE INCREDIBLE MACHINE",{
+  "h1","BOUNCING BALLS",{
    color:themeColor("#ffdd55","#a9faff"),
    fontSize:"clamp(30px,5vw,65px)",
    lineHeight:"1.05",
@@ -2590,7 +2588,7 @@ function mainMenu(){
  });
 
  center.appendChild(el(
-  "h3","CREDITS TO LUCAS LI",{
+  "h3","",{
    color:"#ff9955",
    letterSpacing:"3px",
    marginTop:"28px"
@@ -3495,7 +3493,7 @@ mainMenu();
 raf=requestAnimationFrame(loop);
 
 console.log(
- "%c THE INCREDIBLE MACHINE 4.4 ",
+ "%c BOUNCING BALLS 4.4 ",
  "background:#ffdd55;color:#000;font-weight:bold"
 );
 
@@ -3504,8 +3502,6 @@ console.log("57 COMPONENTS");
 console.log("50 CAMPAIGN LEVELS");
 console.log("UNLIMITED INVENTORY");
 console.log("ANIMATED TITLE SCREEN INSTALLED");
-console.log("VICTOR'S STUDIOS PRESENTS");
-console.log("CREDITS TO LUCAS LI");
 
 })();
 
