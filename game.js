@@ -283,7 +283,7 @@ function say(t){status.textContent=t;}
 function update(){
  info.textContent=
  (mode==="campaign"?"LEVEL "+(level+1):mode.toUpperCase())+
- " | "+objects.length+" ITEMS | UNLIMITED";
+ " | "+objects.length+" ITEMS | UNLIMITED | "+coinBalance()+" COINS";
  runButton.textContent=running?"PAUSE":"RUN";
 }
 
@@ -486,6 +486,7 @@ function win(){
    const points=1000+(frames<180?1000:frames<600?500:0)+(count<=1?1000:count<=6?300:0);
    progress.best ||= {};
    progress.best[level]=Math.max(progress.best[level]||0,points);
+   const stars=1+Number(frames<600)+Number(count<=6);progress.stars ||= {};const previous=Number(progress.stars[level]||0);progress.stars[level]=Math.max(previous,stars);const earned=Math.max(0,stars-previous)*30;progress.coins=coinBalance()+earned;
    achievement("FIRST INVENTION");
 
   if(objects.filter(o=>!o.locked).length<=1)
@@ -501,7 +502,8 @@ function win(){
  }
 
  update();
- say("STAGE CLEAR!");
+ say(mode==="campaign"?"STAGE CLEAR! "+ "★".repeat(progress.stars?.[level]||1)+" | "+coinBalance()+" COINS":"STAGE CLEAR!");
+ if(mode==="campaign"&&raceRoom)submitRace().catch(e=>say("RACE: "+e.message));
  sound(880,.3);
 }
 
@@ -2521,6 +2523,8 @@ function mainMenu(){
 
   ["ONLINE LEADERBOARD",leaderboardPage,"#225544"],
   ["DEVELOPER LOG",developerLog,"#664422"],
+ ["COIN SHOP",coinShop,"#886622"],
+ ["MULTIPLAYER RACE",multiplayerPage,"#226677"],
  ["QUICK START TUTORIAL",quickStart,"#226677"],
  ["WEEKLY CHALLENGE",weeklyChallenge,"#664422"],
  ["SHARE BOUNCEFORGE",shareGame,"#335577"],
@@ -3403,7 +3407,7 @@ function applyCloud(d){
  Object.assign(settings,d.settings||{});mode=d.mode||'campaign';level=clamp(Number(d.level)||0,0,49);
  history=[];future=[];restore(d.machine);nextId=Math.max(0,...objects.map(o=>o.id||0))+1;
  soundtrack.volume=clamp(settings.music/100,0,1);crt.style.display=settings.crt?'block':'none';
- save();closePage();say('CLOUD SAVE LOADED');
+ applyCosmetic();save();closePage();say('CLOUD SAVE LOADED');
 }
 function accountPage(){
  const p=openPage('PLAYER PROFILE / ONLINE ACCOUNT');
@@ -3470,6 +3474,13 @@ async function developerLog(){
  }catch(e){msg.textContent='ERROR: '+e.message;}
 }
 
+function coinBalance(){return Math.max(0,Math.floor(Number(progress.coins)||0));}
+const shopItems=[["cyan","Cyan interface",60,"#70eaff"],["gold","Gold interface",120,"#ffcc55"],["rose","Rose interface",180,"#ff82b0"],["violet","Violet interface",240,"#bba0ff"]];
+function applyCosmetic(){const item=shopItems.find(x=>x[0]===progress.equipped);root.style.outline=item?"5px solid "+item[3]:"none";root.style.outlineOffset="-5px";heading.style.color=item?item[3]:"";}
+function coinShop(){const p=openPage("COIN SHOP");paragraph(p,"Balance: "+coinBalance()+" coins. Earn 30 coins per new campaign star. Replaying only pays for improved stars. Free Build awards nothing.");progress.owned ||= [];for(const [id,name,price,color] of shopItems){const owned=progress.owned.includes(id);button(name+" | "+(owned?"EQUIP":price+" coins"),color,()=>{if(!owned){if(coinBalance()<price){paragraph(p,"Not enough coins.");return;}progress.coins=coinBalance()-price;progress.owned.push(id);}progress.equipped=id;applyCosmetic();save();coinShop();},p);}button("DEFAULT STYLE","#335577",()=>{progress.equipped=null;applyCosmetic();save();coinShop();},p);}
+let raceRoom=null;
+async function submitRace(){const room=raceRoom;if(!room||room.level!==level||!session)return;await request("/rest/v1/bf_race_results?on_conflict=room,player_id","POST",{room:room.code,player_id:session.user.id,player:username,frames,parts:objects.filter(o=>!o.locked).length},await token(),"resolution=merge-duplicates,return=minimal");say("RACE RESULT SUBMITTED");}
+function multiplayerPage(){const p=openPage("MULTIPLAYER RACE");paragraph(p,"Race friends on the same campaign puzzle. Compare results by simulation frames and parts. This is asynchronous competitive multiplayer, not live co-building.");if(!session){button("SIGN IN","#335577",accountPage,p);return;}const msg=el("p","");p.appendChild(msg);const input=el("input");input.placeholder="Room code";input.maxLength=12;p.appendChild(input);async function join(code){try{const rows=await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(code),"GET",undefined,await token());if(!rows.length)throw Error("Room not found");raceRoom=rows[0];multiplayerPage();}catch(e){msg.textContent=e.message;}}button("CREATE ROOM","#008855",async()=>{try{const code=crypto.randomUUID().slice(0,8);const room={code,level:Math.floor(Math.random()*50),owner_id:session.user.id};await request("/rest/v1/bf_race_rooms","POST",room,await token(),"return=minimal");raceRoom=room;multiplayerPage();}catch(e){msg.textContent=e.message;}},p);button("JOIN ROOM","#335577",()=>join(input.value.trim().toLowerCase()),p);if(raceRoom){paragraph(p,"Room: "+raceRoom.code+" | Level "+(raceRoom.level+1));button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);button("RACE NOW","#008855",()=>loadLevel(raceRoom.level),p);button("REFRESH RESULTS","#335577",async()=>{try{const rows=await request("/rest/v1/bf_race_results?room=eq."+raceRoom.code+"&select=player,frames,parts&order=frames.asc,parts.asc","GET",undefined,await token());msg.textContent=rows.map((x,i)=>(i+1)+". "+x.player+" | "+x.frames+" frames | "+x.parts+" parts").join(" / ")||"No results yet";}catch(e){msg.textContent=e.message;}},p);button("LEAVE ROOM","#883333",()=>{raceRoom=null;multiplayerPage();},p);}}
 function shareLink(url){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>say("LINK COPIED")).catch(()=>prompt("Copy this link:",url));}else prompt("Copy this link:",url);}
 function shareGame(){shareLink(new URL("./",location.href).href);}
 function quickStart(){const p=openPage("QUICK START TUTORIAL");paragraph(p,"1. Select a ramp from the inventory. 2. Drag on the board to draw a slope. 3. Press RUN to test your machine. 4. Reset and adjust your design until the ball reaches the goal.");button("TRY A PRACTICE MACHINE","#008855",()=>{freeBuild();goal={x:750,y:450,w:100,h:70};objects=[object("ramp",70,160,350,240,true)];reset();setTool("ramp");say("PRACTICE: draw a ramp toward the goal, then press RUN.");},p);button("START CAMPAIGN","#335577",()=>loadLevel(0),p);}
@@ -3499,6 +3510,7 @@ loadLevel(progress.last);
 clearTimeout(cloudTimer);
 if(session)readCloud().then(d=>{if(d&&!disposed){applyCloud(d);mainMenu();}else if(!disposed)accountPage();}).catch(e=>say("CLOUD LOAD FAILED: "+e.message)).finally(()=>{loadingCloud=false;});else loadingCloud=false;
 setTool("ramp");
+applyCosmetic();
 mainMenu();
 
 raf=requestAnimationFrame(loop);
