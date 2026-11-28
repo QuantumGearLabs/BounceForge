@@ -1,15 +1,15 @@
 (()=>{
 "use strict";
  
-// THE INCREDIBLE MACHINE 4.3
-// MECHANICAL EXPANSION
+// THE INCREDIBLE MACHINE 4.4
+// CHRISTMAS DAWN
 // VICTOR'S STUDIOS PRESENTS
 // CREDITS TO LUCAS LI
 
 window.TIM?.destroy?.();
 
-let betaTheme=false;
-try{betaTheme=localStorage.getItem('TIM43_CHRISTMAS_BETA')==='on';}catch(e){}
+let betaTheme=true;
+try{betaTheme=localStorage.getItem('TIM44_CHRISTMAS_THEME')!=='off';}catch(e){}
 const themeColor=(classic,beta)=>betaTheme?beta:classic;
 const W=1000,H=600;
 const KEY="TIM_MECHANICAL_43";
@@ -138,7 +138,7 @@ function el(tag,text="",style={}){
 const root=el("div","",{
  position:"fixed",inset:"0",
  zIndex:"2147483647",
- background:themeColor("#101020","#091711"),color:"#fff",
+ background:themeColor("#101020","#081725"),color:"#fff",
  fontFamily:"monospace",
  display:"flex",flexDirection:"column",
  overflow:"hidden",textAlign:"left"
@@ -146,10 +146,10 @@ const root=el("div","",{
 
 root.id="tim-ultimate";
 const festiveStyle=el('style');
-festiveStyle.textContent=`#tim-ultimate button{border:1px solid #648c49!important;border-radius:5px!important;box-shadow:0 0 7px #86ff4833!important;text-shadow:0 1px 2px #000} #tim-ultimate button:hover{filter:brightness(1.3);outline:1px solid #baffff} #tim-ultimate input,#tim-ultimate textarea{color:#e8ffff;background:#172b20;border:1px solid #648c49} #tim-ultimate .tim-festive{background:linear-gradient(110deg,#24351c,#102d26,#391a32);border:1px solid #a9ff69;padding:10px;text-align:center;color:#d9ffff;letter-spacing:1px;box-shadow:0 0 15px #86ff4844} @keyframes timPulse{50%{opacity:.45}} #tim-ultimate .tim-lights{animation:timPulse 2s infinite alternate}`;
+festiveStyle.textContent=`#tim-ultimate button{border:1px solid #438c9e!important;border-radius:5px!important;box-shadow:0 0 7px #45d7ff33!important;text-shadow:0 1px 2px #000} #tim-ultimate button:hover{filter:brightness(1.3);outline:1px solid #baffff} #tim-ultimate input,#tim-ultimate textarea{color:#e8ffff;background:#172b40;border:1px solid #438c9e} #tim-ultimate .tim-festive{background:linear-gradient(110deg,#19344c,#102d40,#391a32);border:1px solid #70eaff;padding:10px;text-align:center;color:#d9ffff;letter-spacing:1px;box-shadow:0 0 15px #45d7ff44} @keyframes timPulse{50%{opacity:.45}} #tim-ultimate .tim-lights{animation:timPulse 2s infinite alternate}`;
 root.appendChild(festiveStyle); festiveStyle.media=betaTheme?"all":"not all";
 const festiveClocks=new Set();
-function festiveClock(parent){const panel=el('div','');panel.className='tim-festive';panel.hidden=!betaTheme;const clock=el('strong');panel.append(el('div','CHRISTMAS POWER PLANT BETA // COUNTDOWN'),clock);parent.appendChild(panel);festiveClocks.add(clock);tickFestive();}
+function festiveClock(parent){const panel=el('div','');panel.className='tim-festive';panel.hidden=!betaTheme;const clock=el('strong');panel.append(el('div','CHRISTMAS LABORATORY // COUNTDOWN'),clock);parent.appendChild(panel);festiveClocks.add(clock);tickFestive();}
 function tickFestive(){const now=new Date();let year=now.getFullYear();if(now.getMonth()===11&&now.getDate()>25)year++;const target=new Date(year,11,25);const seconds=Math.max(0,Math.ceil((target-now)/1000));const pad=n=>String(n).padStart(2,'0');for(const clock of festiveClocks){if(!clock.isConnected){festiveClocks.delete(clock);continue;}clock.textContent=seconds===0?'MERRY CHRISTMAS!':`${Math.floor(seconds/86400)}D : ${pad(Math.floor(seconds/3600)%24)}H : ${pad(Math.floor(seconds/60)%60)}M : ${pad(seconds%60)}S`;}}
 const festiveTimer=setInterval(tickFestive,1000);
 document.getElementById(root.id)?.remove();
@@ -216,8 +216,8 @@ const header=el("div","",{
  flexWrap:"wrap",gap:"10px"
 });
 
-const heading=el("strong","THE INCREDIBLE MACHINE 4.3",{
- color:themeColor("#ffdd33","#d5ffab"),fontSize:"18px"
+const heading=el("strong","THE INCREDIBLE MACHINE 4.4",{
+ color:themeColor("#ffdd33","#a9faff"),fontSize:"18px"
 });
 
 const info=el("strong","",{
@@ -1782,10 +1782,10 @@ function sprite(o){
  if(t==="portal"||t==="teleporter"){
 
   rect(x-18,y-24,36,48,c);
-  rect(x-10,y-16,20,32,themeColor("#101020","#091711"));
+  rect(x-10,y-16,20,32,themeColor("#101020","#081725"));
 
   rect(o.x2-18,o.y2-24,36,48,"#ff4488");
-  rect(o.x2-10,o.y2-16,20,32,themeColor("#101020","#091711"));
+  rect(o.x2-10,o.y2-16,20,32,themeColor("#101020","#081725"));
 
   return;
  }
@@ -1935,7 +1935,7 @@ function sprite(o){
   rect(-20,13,40,5,c);
 
   if(o.active)
-   rect(-10,0,20,12,themeColor("#ffdd33","#d5ffab"));
+   rect(-10,0,20,12,themeColor("#ffdd33","#a9faff"));
 
  }else if(t==="candle"){
 
@@ -1946,7 +1946,7 @@ function sprite(o){
  }else{
 
   rect(-17,-17,34,34,c);
-  rect(-10,-10,20,20,themeColor("#101020","#091711"));
+  rect(-10,-10,20,20,themeColor("#101020","#081725"));
 
   const symbols={
    bomb:"!",laser:"L",switch:"S",
@@ -1968,7 +1968,7 @@ function sprite(o){
 
   text(
    o.enabled===false?"OFF":"M",
-   x-5,y+5,themeColor("#ffdd33","#d5ffab"),12
+   x-5,y+5,themeColor("#ffdd33","#a9faff"),12
   );
 
  }
@@ -1994,7 +1994,7 @@ function sprite(o){
 
 function render(){
 
- ctx.fillStyle=themeColor("#101020","#091711");
+ ctx.fillStyle=themeColor("#101020","#081725");
  ctx.fillRect(0,0,W,H);
 
  ctx.save();
@@ -2031,11 +2031,11 @@ function render(){
 
   const c={
    snowball:"#e8faff",
-   normal:themeColor("#ffdd33","#d5ffab"),
+   normal:themeColor("#ffdd33","#a9faff"),
    basketball:"#ff8800",
    "bowling ball":"#777799",
    "tennis ball":"#ccff33"
-  }[b.type]||themeColor("#ffdd33","#d5ffab");
+  }[b.type]||themeColor("#ffdd33","#a9faff");
 
   rect(
    b.x-b.r*.7,b.y-b.r,
@@ -2096,7 +2096,7 @@ function render(){
  ctx.restore();
 
  text("TIME: "+(frames/60).toFixed(2),
-  15,22,themeColor("#ffdd33","#d5ffab")
+  15,22,themeColor("#ffdd33","#a9faff")
  );
 
  text("OBJECTIVE: "+objective.toUpperCase(),
@@ -2111,7 +2111,7 @@ function render(){
   text("STAGE CLEAR!",365,265,"#33ee99",30);
 
   text("UNLIMITED ENGINEERING",
-   360,305,themeColor("#ffdd33","#d5ffab"),18
+   360,305,themeColor("#ffdd33","#a9faff"),18
   );
 
   text("PRESS NEXT OR RESET",
@@ -2174,7 +2174,7 @@ function openPage(title){
  page=el("div","",{
   position:"absolute",inset:"0",
   zIndex:"100",overflowY:"auto",
-  background:themeColor("#101020","#091711"),padding:"24px",
+  background:themeColor("#101020","#081725"),padding:"24px",
   color:"#ffffff",boxSizing:"border-box"
  });
 
@@ -2190,7 +2190,7 @@ function openPage(title){
  page.appendChild(top);
 
  top.appendChild(el("h2",title,{
-  color:themeColor("#ffdd33","#d5ffab"),margin:"0 0 10px"
+  color:themeColor("#ffdd33","#a9faff"),margin:"0 0 10px"
  }));
 
  button("<< BACK TO GAME",
@@ -2224,18 +2224,18 @@ function paragraph(parent,t){
 
 // ========================================
 // NEW ANIMATED MECHANICAL TITLE SCREEN
-// VERSION 4.3
+// VERSION 4.4
 // ========================================
 
 function mainMenu(){
 
- const p=openPage("MECHANICAL EXPANSION 4.3");
+ const p=openPage("CHRISTMAS DAWN 4.4");
 
  const center=el("div","",{
   maxWidth:"850px",
   margin:"20px auto",
   textAlign:"center",
-  background:themeColor("#101020","#091711"),
+  background:themeColor("#101020","#081725"),
   border:"5px solid #777766",
   padding:"24px",
   boxShadow:"8px 8px #000"
@@ -2243,10 +2243,10 @@ function mainMenu(){
 
  p.appendChild(center);
  if(betaTheme){
- center.style.background='radial-gradient(ellipse at top,#29462a,#091711 75%)';
- center.style.border='2px solid #b0ef69';center.style.boxShadow='0 0 30px #a5ff4444';
+ center.style.background='radial-gradient(ellipse at top,#16475c,#081725 75%)';
+ center.style.border='2px solid #70eaff';center.style.boxShadow='0 0 30px #45d7ff44';
  const lights=el('div','◆  ✦  ◆  ✦  ◆  ✦  ◆  ✦  ◆',{color:'#ff627c',letterSpacing:'9px',marginBottom:'12px'});lights.className='tim-lights';center.appendChild(lights);
- center.appendChild(el('div','NUCLEAR POWER PLANT BETA // CHRISTMAS PROTOCOL',{color:'#b9f779',letterSpacing:'2px',marginBottom:'12px'}));
+ center.appendChild(el('div','CHRISTMAS LABORATORY // DAWN PROTOCOL',{color:'#a9faff',letterSpacing:'2px',marginBottom:'12px'}));
  festiveClock(center);
  }
 
@@ -2261,7 +2261,7 @@ function mainMenu(){
 
  center.appendChild(el(
   "h1","THE INCREDIBLE MACHINE",{
-   color:themeColor("#ffdd55","#d5ffab"),
+   color:themeColor("#ffdd55","#a9faff"),
    fontSize:"clamp(30px,5vw,65px)",
    lineHeight:"1.05",
    margin:"22px 0",
@@ -2270,7 +2270,7 @@ function mainMenu(){
  ));
 
  center.appendChild(el(
-  "div","MECHANICAL EXPANSION",{
+  "div","CHRISTMAS DAWN",{
    background:themeColor("#994c20","#174c48"),
    color:"#ffffff",
    border:"4px solid #ffbb55",
@@ -2348,7 +2348,7 @@ function mainMenu(){
 
   angle+=.025;
 
-  g.fillStyle=themeColor("#101020","#091711");
+  g.fillStyle=themeColor("#101020","#081725");
   g.fillRect(0,0,800,220);
 
   g.fillStyle=themeColor("#29293c","#163347");
@@ -2442,9 +2442,9 @@ function mainMenu(){
    g.fillStyle="#a6b8ad";g.fillRect(x+5,63,50,6);
    for(let j=0;j<5;j++){g.globalAlpha=.22;g.fillStyle="#e8fff2";g.beginPath();g.arc(x+30+Math.sin(angle+j)*10,55-((angle*15+j*9)%40),8+j,0,Math.PI*2);g.fill();}g.globalAlpha=1;
   }
-  g.fillStyle="#26372b";g.fillRect(370,55,230,112);
-  g.strokeStyle="#a5ed59";g.lineWidth=3;g.strokeRect(370,55,230,112);
-  g.shadowColor="#99ff44";g.shadowBlur=18;g.fillStyle="#aaff55";g.beginPath();g.arc(485,108,30+Math.sin(angle*3)*3,0,Math.PI*2);g.fill();g.shadowBlur=0;
+  g.fillStyle="#203746";g.fillRect(370,55,230,112);
+  g.strokeStyle="#65eaff";g.lineWidth=3;g.strokeRect(370,55,230,112);
+  g.shadowColor="#55ddff";g.shadowBlur=18;g.fillStyle="#85faff";g.beginPath();g.arc(485,108,30+Math.sin(angle*3)*3,0,Math.PI*2);g.fill();g.shadowBlur=0;
   g.fillStyle="#182619";g.font="bold 26px monospace";g.textAlign="center";g.fillText("☢",485,117);g.textAlign="left";
   for(let j=0;j<12;j++){g.fillStyle=j%2?"#f04b55":"#6cff79";g.fillRect(377+j*18,61,7,6);g.fillStyle=j%2?"#6cff79":"#f04b55";g.fillRect(377+j*18,155,7,6);}
   for(let j=0;j<10;j++){g.fillStyle=j%2?"#151b16":"#e5c548";g.fillRect(385+j*20,174,20,6);}
@@ -2459,11 +2459,11 @@ function mainMenu(){
   g.font="bold 12px monospace";
   g.fillText("SYSTEM ONLINE",43,33);
 
-  g.fillStyle=themeColor("#ffdd55","#d5ffab");
+  g.fillStyle=themeColor("#ffdd55","#a9faff");
   g.fillText("MOTOR",77,195);
 
   g.fillStyle="#aaaaaa";
-  g.fillText(betaTheme?"ATOMIC STATION // CHRISTMAS PROTOCOL":"MECHANICAL POWER NETWORK",370,195);
+  g.fillText(betaTheme?"CHRISTMAS LAB // DAWN PROTOCOL":"MECHANICAL POWER NETWORK",370,195);
   if(betaTheme){
   for(let i=0;i<45;i++){const x=(i*137+Math.sin(angle+i)*12+800)%800;const y=(i*53+angle*24)%220;g.fillStyle=i%3===0?'#a9faff':'#ffffff';g.globalAlpha=.65;g.fillRect(x,y,2,2);}g.globalAlpha=1;
   for(let i=0;i<20;i++){g.fillStyle=i%2?'#ff526e':'#59ffad';g.fillRect(15+i*40,5,7,5);}
@@ -2477,7 +2477,7 @@ function mainMenu(){
 
  center.appendChild(el(
   "div",
-  "VERSION 4.3 | 57 COMPONENTS | 50 LEVELS",{
+  "VERSION 4.4 | 57 COMPONENTS | 50 LEVELS",{
    color:"#99bbcc",
    fontSize:"13px",
    letterSpacing:"2px",
@@ -2565,7 +2565,7 @@ function mainMenu(){
   b.onmouseenter=()=>{
 
    b.style.background="#996622";
-   b.style.borderColor=themeColor("#ffdd55","#d5ffab");
+   b.style.borderColor=themeColor("#ffdd55","#a9faff");
    b.style.color="#ffffff";
 
    sound(330,.025);
@@ -2575,7 +2575,7 @@ function mainMenu(){
   b.onmouseleave=()=>{
 
    b.style.background=color;
-   b.style.borderColor=themeColor("#777766","#648c49");
+   b.style.borderColor=themeColor("#777766","#438c9e");
    b.style.color="#ffdd88";
 
   };
@@ -2701,7 +2701,7 @@ function guide(){
   const preview=el("canvas","",{
    width:"120px",height:"72px",
    imageRendering:"pixelated",
-   background:themeColor("#101020","#091711")
+   background:themeColor("#101020","#081725")
   });
 
   preview.width=60;
@@ -2732,7 +2732,7 @@ function guide(){
   }else{
 
    g.fillRect(18,5,24,24);
-   g.fillStyle=themeColor("#101020","#091711");
+   g.fillStyle=themeColor("#101020","#081725");
    g.fillRect(23,10,14,14);
    g.fillStyle=color;
    g.font="bold 12px monospace";
@@ -2832,22 +2832,22 @@ function guide(){
 function settingsPage(){
 
  const p=openPage("GAME SETTINGS");
- const betaButton=button("CHRISTMAS NUCLEAR POWER PLANT BETA: "+(betaTheme?"ON":"OFF"),"#446655",()=>{
+ const betaButton=button("CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF"),"#446655",()=>{
   betaTheme=!betaTheme;
-  try{localStorage.setItem('TIM43_CHRISTMAS_BETA',betaTheme?'on':'off');}catch(e){}
+  try{localStorage.setItem('TIM44_CHRISTMAS_THEME',betaTheme?'on':'off');}catch(e){}
   festiveStyle.media=betaTheme?"all":"not all";
   root.querySelectorAll('.tim-festive').forEach(e=>e.hidden=!betaTheme);
-  const palette=Object.entries({"#101020":"#091711","#202038":"#102c40","#997744":"#45d7dc","#ffdd33":"#d5ffab","#19192d":"#0c2030","#25253e":"#153247","#777766":"#648c49"});
+  const palette=Object.entries({"#101020":"#081725","#202038":"#102c40","#997744":"#45d7dc","#ffdd33":"#a9faff","#19192d":"#0c2030","#25253e":"#153247","#777766":"#438c9e"});
   const normalize=c=>{const e=document.createElement('span');e.style.color=c;return e.style.color;};
   for(const e of [root,...root.querySelectorAll('*')]) for(const prop of ['backgroundColor','color','borderColor','borderBottomColor']) for(const [a,b] of palette){if(e.style[prop]===normalize(betaTheme?a:b)){e.style[prop]=betaTheme?b:a;break;}}
   settingsPage();
  },p);
- paragraph(p,"Optional experimental visual theme. Your choice is saved on this browser. Gameplay and online progress are unchanged.");
+ paragraph(p,"Christmas Dawn visual theme. Switch off for classic graphics. Your choice is saved on this browser. Gameplay and online progress are unchanged.");
 
  function slider(name,min,max,value,fn,step=1){
 
   const label=el("p",name+": "+value,{
-   color:themeColor("#ffdd33","#d5ffab")
+   color:themeColor("#ffdd33","#a9faff")
   });
 
   const input=el("input");
@@ -3005,7 +3005,7 @@ function properties(o){
 
   const label=el("p",
    "MOTOR SPEED: "+(o.motorSpeed??1)+"x",
-   {color:themeColor("#ffdd33","#d5ffab")}
+   {color:themeColor("#ffdd33","#a9faff")}
   );
 
   const slider=el("input");
@@ -3430,7 +3430,7 @@ async function leaderboardPage(){
  const p=openPage('HALL OF ENGINEERS - ONLINE LEADERBOARD');
  if(!session){paragraph(p,'Sign in to view the shared leaderboard.');button('PLAYER PROFILE','#008855',accountPage,p);return;}
  const msg=el('p','LOADING...');p.appendChild(msg);
- try{const t=await token();const rows=await request('/rest/v1/leaderboard?select=username,score,levels_completed&order=score.desc,levels_completed.desc&limit=100','GET',undefined,t);msg.textContent='RANK | PLAYER | LEVELS | SCORE';rows.forEach((r,i)=>{const row=el('div',`${String(i+1).padStart(2,'0')} | ${r.username} | ${r.levels_completed}/50 | ${r.score.toLocaleString()}`,{padding:'14px',borderBottom:'2px solid #555577',color:i===0?themeColor('#ffdd55','#d5ffab'):'#33ee99',background:themeColor('#202038','#102c40')});p.appendChild(row);});if(!rows.length)paragraph(p,'No scores yet. Complete a campaign level!');}catch(e){msg.textContent='ERROR: '+e.message;}
+ try{const t=await token();const rows=await request('/rest/v1/leaderboard?select=username,score,levels_completed&order=score.desc,levels_completed.desc&limit=100','GET',undefined,t);msg.textContent='RANK | PLAYER | LEVELS | SCORE';rows.forEach((r,i)=>{const row=el('div',`${String(i+1).padStart(2,'0')} | ${r.username} | ${r.levels_completed}/50 | ${r.score.toLocaleString()}`,{padding:'14px',borderBottom:'2px solid #555577',color:i===0?themeColor('#ffdd55','#a9faff'):'#33ee99',background:themeColor('#202038','#102c40')});p.appendChild(row);});if(!rows.length)paragraph(p,'No scores yet. Complete a campaign level!');}catch(e){msg.textContent='ERROR: '+e.message;}
  button('REFRESH','#335577',leaderboardPage,p);
 }
 function cloudPage(){const p=openPage('CLOUD SAVES');const msg=el('p',session?'SIGNED IN AS '+username:'SIGN IN FIRST');p.appendChild(msg);if(!session){button('PLAYER PROFILE','#008855',accountPage,p);return;}button('SAVE NOW','#008855',async()=>{try{await syncCloud();msg.textContent='CLOUD SAVE COMPLETE';}catch(e){msg.textContent=e.message;}},p);button('LOAD CLOUD SAVE','#335577',async()=>{try{if(cloudBusy)throw Error('Save in progress');clearTimeout(cloudTimer);const d=await readCloud();if(!d)throw Error('No cloud save found');applyCloud(d);}catch(e){msg.textContent=e.message;}},p);paragraph(p,'Campaign wins and machine edits autosave while signed in. Save manually before closing the tab.');}
@@ -3460,7 +3460,7 @@ async function developerLog(){
   msg.textContent=rows.length?'LATEST UPDATES':'NO ENTRIES YET';
   for(const row of rows){
    const card=el('div','',{padding:'16px',margin:'12px 0',background:themeColor('#202038','#102c40'),border:'2px solid #555577'});p.appendChild(card);
-   const h=el('h3','',{color:themeColor('#ffdd33','#d5ffab')});h.textContent=row.title;card.appendChild(h);
+   const h=el('h3','',{color:themeColor('#ffdd33','#a9faff')});h.textContent=row.title;card.appendChild(h);
    const date=el('p','');date.textContent=new Date(row.updated_at||row.created_at).toLocaleString();card.appendChild(date);
    const content=el('div','',{whiteSpace:'pre-wrap',overflowWrap:'anywhere'});content.textContent=row.content;card.appendChild(content);
    if(admin){button('EDIT','#335577',()=>edit(row),card);button('DELETE','#883333',async()=>{if(!confirm('Delete this entry?'))return;try{if(session?.user?.id!==LOG_ADMIN)throw Error('Developer sign-in required');await request(endpoint+'?id=eq.'+row.id,'DELETE',undefined,await token(),'return=minimal');developerLog();}catch(e){msg.textContent='ERROR: '+e.message;}},card);}
@@ -3495,11 +3495,11 @@ mainMenu();
 raf=requestAnimationFrame(loop);
 
 console.log(
- "%c THE INCREDIBLE MACHINE 4.3 ",
+ "%c THE INCREDIBLE MACHINE 4.4 ",
  "background:#ffdd55;color:#000;font-weight:bold"
 );
 
-console.log("MECHANICAL EXPANSION");
+console.log("CHRISTMAS DAWN");
 console.log("57 COMPONENTS");
 console.log("50 CAMPAIGN LEVELS");
 console.log("UNLIMITED INVENTORY");
