@@ -466,6 +466,7 @@ function toggleRun(){
  running=!running;
  drag=pending=null;
  if(running){
+  if(activeBuildChallenge&&!buildChallengeStartedAt)buildChallengeStartedAt=Date.now();
   // Pre-placed balls must travel horizontally before they can complete
   // an objective. This prevents dropping a ball straight into a nearby goal.
   balls.forEach(b=>{
@@ -521,6 +522,7 @@ function win(){
 
  update();
  say(mode==="campaign"?"STAGE CLEAR! "+ "★".repeat(progress.stars?.[level]||1)+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | 3★ LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
+ if(activeBuildChallenge)submitBuildChallenge();
  if(mode==="campaign"&&raceRoom)submitRace().catch(e=>say("RACE: "+e.message));
  sound(880,.3);
 }
@@ -2586,7 +2588,8 @@ function mainMenu(){
  ["COIN SHOP",coinShop,"#886622"],
  ["MULTIPLAYER",multiplayerPage,"#226677"],
  ["QUICK START TUTORIAL",quickStart,"#226677"],
- ["WEEKLY CHALLENGE",weeklyChallenge,"#664422"],
+ ["WEEKLY COMMUNITY BUILD CHALLENGE",weeklyChallenge,"#664422"],
+ ["SHARE BUILD / CHALLENGE A FRIEND",shareBuildPage,"#335577"],
  ["SHARE BOUNCEFORGE",shareGame,"#335577"],
  ["COMMUNITY WORKSHOP",workshopPage,"#225544"],
  ["ENGINEER PROFILE",engineerProfile,"#225544"],
@@ -3504,11 +3507,12 @@ function accountPage(){
  if(!session){button('QUICK PLAY (GUEST)','#008855',()=>login('guest'),p);button('REGISTER','#335577',()=>login('signup'),p);button('SIGN IN','#335577',()=>login('signin'),p);paragraph(p,'Guest accounts stay on this browser. Use a registered account for cross-device access. New accounts start a fresh campaign.');}
  else{button('SIGN OUT','#aa2244',async()=>{try{await syncCloud();clearTimeout(cloudTimer);storeSession(null);username='';progress={completed:[],achievements:[],last:0,best:{}};loadLevel(0);accountPage();}catch(e){msg.textContent=e.message;}},p);button('RENAME PLAYER','#335577',async()=>{try{const n=name.value.trim();if(!n||n.length>24)throw Error('Invalid name');username=n;storeSession({...session,username});await syncCloud();accountPage();}catch(e){msg.textContent=e.message;}},p);}
 }
-async function leaderboardPage(){
+async async function leaderboardPage(){
  const p=openPage('HALL OF ENGINEERS - ONLINE LEADERBOARD');
- if(!session){paragraph(p,'Sign in to view the shared leaderboard.');button('PLAYER PROFILE','#008855',accountPage,p);return;}
+ paragraph(p,'Public scores use player display names. Sign-in is optional for viewing.');
  const msg=el('p','LOADING...');p.appendChild(msg);
- try{const t=await token();const rows=await request('/rest/v1/leaderboard?select=username,score,levels_completed&order=score.desc,levels_completed.desc&limit=100','GET',undefined,t);msg.textContent='RANK | PLAYER | LEVELS | SCORE';rows.forEach((r,i)=>{const row=el('div',`${String(i+1).padStart(2,'0')} | ${r.username} | ${r.levels_completed}/50 | ${r.score.toLocaleString()}`,{padding:'14px',borderBottom:'2px solid #555577',color:i===0?themeColor('#ffdd55','#a9faff'):'#33ee99',background:themeColor('#202038','#102c40')});p.appendChild(row);});if(!rows.length)paragraph(p,'No scores yet. Complete a campaign level!');}catch(e){msg.textContent='ERROR: '+e.message;}
+ try{const rows=await request('/rest/v1/leaderboard?select=username,score,levels_completed&order=score.desc,levels_completed.desc&limit=100','GET');msg.textContent='RANK | PLAYER | LEVELS | SCORE';rows.forEach((r,i)=>{const safeName=String(r.username||'Engineer').slice(0,24);const row=el('div',`${String(i+1).padStart(2,'0')} | ${safeName} | ${r.levels_completed}/50 | ${Number(r.score||0).toLocaleString()}`,{padding:'14px',borderBottom:'2px solid #555577',color:i===0?themeColor('#ffdd55','#a9faff'):'#33ee99',background:themeColor('#202038','#102c40')});p.appendChild(row);});if(!rows.length)paragraph(p,'No saved scores yet. Sign in and complete campaign levels to appear here.');}catch(e){msg.textContent='ERROR: '+e.message;}
+ if(!session)button('SIGN IN TO SAVE SCORES','#008855',accountPage,p);
  button('REFRESH','#335577',leaderboardPage,p);
 }
 function cloudPage(){const p=openPage('CLOUD SAVES');const msg=el('p',session?'SIGNED IN AS '+username:'SIGN IN FIRST');p.appendChild(msg);if(!session){button('PLAYER PROFILE','#008855',accountPage,p);return;}button('SAVE NOW','#008855',async()=>{try{await syncCloud();msg.textContent='CLOUD SAVE COMPLETE';}catch(e){msg.textContent=e.message;}},p);button('LOAD CLOUD SAVE','#335577',async()=>{try{if(cloudBusy)throw Error('Save in progress');clearTimeout(cloudTimer);const d=await readCloud();if(!d)throw Error('No cloud save found');applyCloud(d);}catch(e){msg.textContent=e.message;}},p);paragraph(p,'Campaign wins and machine edits autosave while signed in. Save manually before closing the tab.');}
@@ -3555,6 +3559,7 @@ function applyCosmetic(){const item=shopItems.find(x=>x[0]===progress.equipped&&
 function useShopTool(id){if(id==="grid"){settings.snap=!settings.snap;say("PRECISION SNAP "+(settings.snap?"ON":"OFF"));}if(id==="counter"){const counts={};for(const o of objects)counts[o.type]=(counts[o.type]||0)+1;alert(Object.entries(counts).map(([k,v])=>k+": "+v).join("\\n")||"No parts");}if(id==="blueprint"){const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="bounceforge-blueprint.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}if(id==="slow"){speed=.25;speedButton.textContent="0.25x";say("SLOW MOTION ENABLED");}save();}
 function coinShop(){const p=openPage("COIN SHOP");paragraph(p,"Balance: "+coinBalance()+" coins | 30 coins per new campaign star. Free Build awards nothing.");progress.owned ||= [];for(const [category,title] of [["lab","LABORATORY SKINS"],["ball","BALL SKINS"],["tool","ENGINEERING TOOLS"]]){section(p,title);for(const [id,name,price,color,kind] of shopItems.filter(x=>x[4]===category)){const owned=progress.owned.includes(id);button(name+" | "+(owned?(kind==="tool"?"USE":"EQUIP"):price+" coins"),color,()=>{if(!owned){if(coinBalance()<price){paragraph(p,"Not enough coins.");return;}progress.coins=coinBalance()-price;progress.owned.push(id);}if(kind==="lab")progress.equipped=id;if(kind==="ball")progress.ballSkin=id;applyCosmetic();save();if(kind==="tool"){closePage();useShopTool(id);}else coinShop();},p);}}button("DEFAULT SKINS","#335577",()=>{progress.equipped=null;progress.ballSkin=null;applyCosmetic();save();coinShop();},p);}
 let raceRoom=null,pendingRaceResult=null;
+let activeBuildChallenge=null,buildChallengeStartedAt=0;
 let roomMode="compete",roomChannel=null,roomClient=null,roomClientId=crypto.randomUUID(),roomPeers=[],remoteRoomState=null,remoteRoomBalls=[];
 let roomSyncing=false,roomStateTimer=null,roomMotionTimer=null;
 let roomPlayerName="Player";
@@ -3698,10 +3703,79 @@ function multiplayerPage(){
 }
 function shareLink(url){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>say("LINK COPIED")).catch(()=>prompt("Copy this link:",url));}else prompt("Copy this link:",url);}
 function shareGame(){shareLink(new URL("./",location.href).href);}
+function currentWeekStart(){
+ const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);
+}
+function validSharedMachine(m){
+ return !!m&&Array.isArray(m.objects)&&m.objects.length<=500&&m.objects.every(o=>o&&types[o.type])&&m.spawn&&Number.isFinite(m.spawn.x)&&Number.isFinite(m.spawn.y)&&m.goal&&Number.isFinite(m.goal.x)&&Number.isFinite(m.goal.y)&&Number.isFinite(m.goal.w)&&Number.isFinite(m.goal.h);
+}
+async function publishCurrentBuild(weekly=false){
+ const title=prompt(weekly?'Give your weekly challenge build a title (1–80 characters):':'Give your build a title (1–80 characters):','My BounceForge Build');
+ if(title===null)return;
+ if(!title.trim()||title.trim().length>80)throw Error('Title must be 1–80 characters.');
+ const result=await request('/rest/v1/bf_shared_builds','POST',{
+  title:title.trim(),author:'Guest Builder',machine:snapshot(),
+  weekly_challenge_week:weekly?currentWeekStart():null
+ },undefined,'return=representation');
+ const row=result?.[0];if(!row?.id)throw Error('Build saved but no share ID was returned.');
+ const url=new URL('./play.html',location.href);url.searchParams.set('build',row.id);
+ if(weekly)url.searchParams.set('weekly','1');
+ shareLink(url.href);
+ say(weekly?'WEEKLY ENTRY PUBLISHED — LINK COPIED':'BUILD PUBLISHED — SHARE LINK COPIED');
+ return row;
+}
+function shareBuildPage(){
+ const p=openPage('SHARE YOUR BUILD');
+ paragraph(p,'Publish a snapshot of your current machine. Anyone with the link can play it, and no account is needed.');
+ button('PUBLISH & COPY BUILD LINK','#008855',async()=>{try{await publishCurrentBuild(false);}catch(e){say('SHARE FAILED: '+e.message);}},p);
+ button('CHALLENGE A FRIEND','#335577',async()=>{try{const row=await publishCurrentBuild(false);if(row){const u=new URL('./play.html',location.href);u.searchParams.set('build',row.id);u.searchParams.set('challenge','1');shareLink(u.href);say('CHALLENGE LINK COPIED — SEND IT TO A FRIEND');}}catch(e){say('CHALLENGE FAILED: '+e.message);}},p);
+}
+async function loadSharedBuild(id,isChallenge=false){
+ const p=openPage(isChallenge?'FRIEND CHALLENGE':'SHARED BUILD');
+ try{
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw Error('That build link is not valid.');
+  const rows=await request('/rest/v1/bf_shared_builds?select=id,title,author,machine&id=eq.'+encodeURIComponent(id),'GET');
+  if(!rows.length)throw Error('Build not found. The link may have expired or been removed.');
+  const b=rows[0];if(!validSharedMachine(b.machine))throw Error('This build contains invalid data.');
+  paragraph(p,'BUILD: '+b.title+' | '+(isChallenge?'Try to beat your friend’s result!':'Shared by a community builder.'));
+  button(isChallenge?'ACCEPT CHALLENGE & PLAY':'PLAY SHARED BUILD','#008855',()=>{
+   activeBuildChallenge=isChallenge?b.id:null;buildChallengeStartedAt=0;
+   mode='community';history=[];future=[];restore(copy(b.machine));
+   nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();
+   say(isChallenge?'FRIEND CHALLENGE — PRESS RUN AND REACH THE GOAL':'SHARED BUILD LOADED');
+  },p);
+  if(isChallenge){
+   const results=await request('/rest/v1/bf_build_attempts?select=player_name,frames,parts&build_id=eq.'+encodeURIComponent(b.id)+'&order=frames.asc,parts.asc&limit=10','GET');
+   paragraph(p,results.length?'BEST ATTEMPTS':'No attempts yet — set the first score!');
+   results.forEach((a,i)=>paragraph(p,(i+1)+'. '+a.player_name+' — '+a.frames+' frames, '+a.parts+' parts'));
+  }
+ }catch(e){paragraph(p,'ERROR: '+e.message);}
+}
+async function submitBuildChallenge(){
+ const id=activeBuildChallenge;if(!id)return;
+ activeBuildChallenge=null;
+ try{
+  const result=await request('/rest/v1/bf_build_attempts','POST',{
+   build_id:id,player_name:'Guest Builder',frames:Math.max(1,Math.floor(frames)),parts:objects.filter(o=>!o.locked).length
+  },undefined,'return=minimal');
+  say('CHALLENGE RESULT SAVED — SHARE THE LINK WITH YOUR FRIEND');
+ }catch(e){say('CHALLENGE SCORE NOT SAVED: '+e.message);}
+}
+async function weeklyChallenge(){
+ const p=openPage('WEEKLY COMMUNITY BUILD CHALLENGE');
+ paragraph(p,'This week’s theme: build a clever machine that gets the ball to the goal. Publish your current machine as an entry. No account required. Display names are kept generic.');
+ button('SUBMIT CURRENT BUILD','#008855',async()=>{try{await publishCurrentBuild(true);weeklyChallenge();}catch(e){msg.textContent='SUBMISSION FAILED: '+e.message;}},p);
+ const msg=el('p','LOADING THIS WEEK’S BUILDS...');p.appendChild(msg);
+ try{
+  const rows=await request('/rest/v1/bf_shared_builds?select=id,title,author,created_at&weekly_challenge_week=eq.'+currentWeekStart()+'&order=created_at.desc&limit=50','GET');
+  msg.textContent=rows.length?'COMMUNITY ENTRIES THIS WEEK':'No entries yet. Be the first builder!';
+  rows.forEach((b,i)=>{const c=el('div','',{padding:'12px',border:'2px solid #555577',margin:'8px 0'});p.appendChild(c);paragraph(c,(i+1)+'. '+b.title+' — '+b.author);button('VIEW ENTRY','#335577',()=>loadSharedBuild(b.id,false),c);});
+ }catch(e){msg.textContent='COULD NOT LOAD ENTRIES: '+e.message;}
+}
 function quickStart(){const p=openPage("QUICK START TUTORIAL");paragraph(p,"1. Select a ramp from the inventory. 2. Drag on the board to draw a slope. 3. Press RUN to test your machine. 4. Reset and adjust your design until the ball reaches the goal.");button("TRY A PRACTICE MACHINE","#008855",()=>{freeBuild();goal={x:750,y:450,w:100,h:70};objects=[object("ramp",70,160,350,240,true)];reset();setTool("ramp");say("PRACTICE: draw a ramp toward the goal, then press RUN.");},p);button("START CAMPAIGN","#335577",()=>loadLevel(0),p);}
 function weeklyChallenge(){const p=openPage("WEEKLY ENGINEERING CHALLENGE");const n=Math.floor(Date.now()/604800000)%50;paragraph(p,"This week's campaign challenge: level "+(n+1)+". Try to win with as few added components as possible.");button("PLAY WEEKLY CHALLENGE","#008855",()=>loadLevel(n),p);}
 function playWorkshopMachine(m){const s=copy(m);if(!Array.isArray(s.objects)||s.objects.length>500||s.objects.some(o=>!types[o.type])||!s.spawn||!s.goal)throw Error("Invalid machine");mode="community";history=[];future=[];restore(s);nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();}
-async function openSharedMachine(id){const p=openPage("SHARED COMMUNITY MACHINE");try{if(!/^[a-zA-Z0-9-]{1,80}$/.test(id))throw Error("Invalid link");const rows=await request("/rest/v1/tim_workshop?select=machine,title&id=eq."+encodeURIComponent(id),"GET",undefined,session?await token():undefined);if(!rows.length)throw Error("Machine unavailable");paragraph(p,rows[0].title);button("PLAY MACHINE","#008855",()=>{try{playWorkshopMachine(rows[0].machine);}catch(e){say(e.message);}},p);}catch(e){paragraph(p,e.message);}}
+async function openSharedMachine(id){await loadSharedBuild(id,false);}
 async function workshopPage(){
  const p=openPage('COMMUNITY WORKSHOP');const msg=el('p','LOADING...');p.appendChild(msg);
  const ep='/rest/v1/tim_workshop';
@@ -3727,7 +3801,9 @@ if(session)readCloud().then(d=>{if(d&&!disposed){applyCloud(d);mainMenu();}else 
 setTool("ramp");
 applyCosmetic();
 mainMenu();
-const sharedLevel=new URLSearchParams(location.search).get("level");if(sharedLevel)openSharedMachine(sharedLevel);
+const pageParams=new URLSearchParams(location.search);
+const sharedLevel=pageParams.get("level");if(sharedLevel)openSharedMachine(sharedLevel);
+const sharedBuild=pageParams.get("build");if(sharedBuild)loadSharedBuild(sharedBuild,pageParams.get("challenge")==="1");
 raf=requestAnimationFrame(loop);
 
 console.log(
