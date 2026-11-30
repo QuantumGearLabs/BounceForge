@@ -1,22 +1,33 @@
-# index.html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Incredible Machine: Mechanical Expansion 4.3</title>
-    <style>
-        html, body {
-            margin: 0;
-            width: 100%;
-            height: 100%;
-            background: #080d10;
-            overflow: hidden;
-            color: white;
-        }
-    </style>
-</head>
-<body>
-    <script src="./game.js"></script>
-</body>
-</html>
+# BounceForge
+
+**BounceForge** is a free browser-based physics sandbox and machine-building puzzle game by QuantumGear Labs.
+
+## Play
+
+https://quantumgearlabs.github.io/BounceForge/
+
+## Features
+
+- 50 campaign puzzle levels
+- 57 building components
+- Free Build and Level Creator
+- Multiplayer collaboration and competition rooms
+- Shareable community builds
+- Friend challenge links and attempt rankings
+- Public campaign leaderboard
+- Weekly community building challenge
+- Optional account for cloud saves and saved campaign scores
+
+## Community features
+
+Players can publish a build or weekly challenge entry without an account. Shared builds use validated JSON snapshots and generic guest display names. Friend challenges use a share link and record attempts.
+
+## Technology
+
+- HTML, CSS and JavaScript
+- GitHub Pages hosting
+- Supabase Auth, PostgREST and Realtime
+
+## Project
+
+Source code: https://github.com/QuantumGearLabs/BounceForge
