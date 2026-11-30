@@ -582,6 +582,7 @@ button("SAVE CODE","#aa3377",()=>{
   btoa(JSON.stringify(snapshot()))
  );
 },controls);
+button("SHARE BUILD","#008855",shareBuildPage,controls);
 
 button("LOAD CODE","#aa3377",()=>{
  const code=prompt("PASTE LEVEL CODE");
