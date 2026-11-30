@@ -287,7 +287,7 @@ festiveClock(header);
 const ctx=canvas.getContext("2d");
 ctx.imageSmoothingEnabled=false;
 
-function say(t){status.textContent=t;}
+function say(t){status.textContent=wording(t);}
 
 function update(){
  info.textContent=
