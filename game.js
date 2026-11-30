@@ -470,8 +470,11 @@ function toggleRun(){
   // an objective. This prevents dropping a ball straight into a nearby goal.
   balls.forEach(b=>{
    b.runStartX=b.x;
-   // Every ball in the simulation is a ball entity, even when its display
-   // type (normal, bowling ball, etc.) is not a key in the parts catalogue.
+   // A pre-placed ball must first move farther away from the goal than
+   // where it started. A straight gravity drop toward the goal cannot arm it.
+   b.goalStartDistance=Math.hypot(
+    b.x-(goal.x+goal.w/2),b.y-(goal.y+goal.h/2)
+   );
    b.objectiveArmed=mode!=="campaign";
   });
  }
@@ -1219,9 +1222,13 @@ function physics(){
    b.x+=b.vx/4;
    b.y+=b.vy/4;
 
-   if(mode==="campaign"&&!b.objectiveArmed&&
-    Math.abs(b.x-(b.runStartX??b.x))>=OBJECTIVE_MIN_TRAVEL_X)
-    b.objectiveArmed=true;
+   if(mode==="campaign"&&!b.objectiveArmed){
+    const distanceFromGoal=Math.hypot(
+     b.x-(goal.x+goal.w/2),b.y-(goal.y+goal.h/2)
+    );
+    if(distanceFromGoal>=(b.goalStartDistance??distanceFromGoal)+120)
+     b.objectiveArmed=true;
+   }
 
    for(const o of objects){
 
