@@ -470,7 +470,9 @@ function toggleRun(){
   // an objective. This prevents dropping a ball straight into a nearby goal.
   balls.forEach(b=>{
    b.runStartX=b.x;
-   b.objectiveArmed=mode!=="campaign"||types[b.type]?.kind!=="ball";
+   // Every ball in the simulation is a ball entity, even when its display
+   // type (normal, bowling ball, etc.) is not a key in the parts catalogue.
+   b.objectiveArmed=mode!=="campaign";
   });
  }
  update();
@@ -1226,7 +1228,7 @@ function physics(){
     const t=o.type;
     const kind=types[t].kind;
     if(mode==="campaign"&&!b.objectiveArmed&&
-     types[b.type]?.kind==="ball"&&t===objective&&o.locked)
+     t===objective&&o.locked)
      continue;
 
     if(kind==="ball"||kind==="drive")
@@ -1241,7 +1243,7 @@ function physics(){
 
     if(t==="force field"&&o.active){if(d<r+b.r){b.x=o.x+dx/d*(r+b.r);b.y=o.y+dy/d*(r+b.r);const v=b.vx*dx/d+b.vy*dy/d;if(v<0){b.vx-=2*v*dx/d;b.vy-=2*v*dy/d;}}continue;}
     if(t==="robotic arm"||t==="hydraulic piston"){if(o.active&&!o.cooldown&&d<r+b.r){b.vx=t==="robotic arm"?8:18;b.vy=t==="robotic arm"?-15:-2;o.cooldown=30;}continue;}
-    if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
+    if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;gift.objectiveArmed=true;balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
     if(["nuclear reactor","tesla coil","cooling tower","steam turbine","energy cell","snow cannon","electric christmas tree","laser emitter"].includes(t))continue;
     if(t==="laser"){
 
