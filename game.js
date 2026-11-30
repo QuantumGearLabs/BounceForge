@@ -2984,6 +2984,7 @@ function properties(o){
 
    }else o.angle+=Math.PI/4;
 
+   broadcastRoomState();
    closePage();
 
   },p);
@@ -2992,6 +2993,7 @@ function properties(o){
 
    checkpoint();
    o.size=Math.min(3,(o.size||1)+.25);
+   broadcastRoomState();
    closePage();
 
   },p);
@@ -3000,6 +3002,7 @@ function properties(o){
 
    checkpoint();
    o.size=Math.max(.5,(o.size||1)-.25);
+   broadcastRoomState();
    closePage();
 
   },p);
@@ -3011,6 +3014,7 @@ function properties(o){
 
    checkpoint();
    o.locked=!o.locked;
+   broadcastRoomState();
    closePage();
 
   },p);
@@ -3037,6 +3041,7 @@ function properties(o){
   slider.oninput=()=>{
 
    o.motorSpeed=Number(slider.value);
+   broadcastRoomState();
 
    label.textContent=
     "MOTOR SPEED: "+o.motorSpeed+"x";
@@ -3050,6 +3055,7 @@ function properties(o){
    "#335577",()=>{
 
     o.reverse=!o.reverse;
+    broadcastRoomState();
 
     reverseButton.textContent=
      o.reverse?"REVERSE":"FORWARD";
@@ -3062,6 +3068,7 @@ function properties(o){
    "#008855",()=>{
 
     o.enabled=o.enabled===false;
+    broadcastRoomState();
 
     powerButton.textContent=
      o.enabled?"MOTOR ON":"MOTOR OFF";
@@ -3088,6 +3095,7 @@ function properties(o){
   input.onchange=()=>{
 
    o.delay=Math.max(0,Number(input.value)*60);
+   broadcastRoomState();
 
   };
 
@@ -3129,6 +3137,7 @@ function editorPage(){
 
    checkpoint();
    objective=value;
+   broadcastRoomState();
    closePage();
 
   },p);
@@ -3147,6 +3156,7 @@ function editorPage(){
   button(name,"#664499",()=>{
 
    settings.gravity=value;
+   broadcastRoomState();
    closePage();
 
   },p);
