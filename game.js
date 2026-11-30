@@ -521,7 +521,7 @@ function win(){
  }
 
  update();
- say(mode==="campaign"?"STAGE CLEAR! "+ (progress.stars?.[level]||1)+" STAR(S)"+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | 3★ LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
+ say(mode==="campaign"?"STAGE CLEAR! "+ (progress.stars?.[level]||1)+" STAR(S)"+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | THREE-STAR LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
  if(activeBuildChallenge)submitBuildChallenge();
  if(mode==="campaign"&&raceRoom)submitRace().catch(e=>say("RACE: "+e.message));
  sound(880,.3);
