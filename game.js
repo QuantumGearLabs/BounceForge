@@ -17,7 +17,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 let progress={completed:[],achievements:[],last:0};
 function allLevelsThreeStarred(){return Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).every(Boolean);}
-function refreshTeleportUnlock(){const b=toolButtons.teleporter;if(b)b.style.display=allLevelsThreeStarred()?"":"none";if(!allLevelsThreeStarred()&&tool==="teleporter")setTool("ramp");}
+function refreshTeleportUnlock(){const unlocked=allLevelsThreeStarred();["portal","teleporter"].forEach(name=>{const b=toolButtons[name];if(b)b.style.display=unlocked?"":"none";});if(!unlocked&&(tool==="portal"||tool==="teleporter"))setTool("ramp");}
 
 try{
  progress={...progress,...JSON.parse(localStorage.getItem(KEY)||"{}")};
@@ -650,7 +650,7 @@ button("EXIT","#aa2244",destroy,controls);
 const toolButtons={};
 
 function setTool(t){
- if(t==="teleporter"&&!allLevelsThreeStarred()){say("TELEPORTER LOCKED — EARN 3 STARS ON ALL 50 LEVELS");return;}
+ if((t==="portal"||t==="teleporter")&&!allLevelsThreeStarred()){say("PORTAL AND TELEPORTER LOCKED — EARN 3 STARS ON ALL 50 LEVELS");return;}
  tool=t;
  drag=pending=null;
 
