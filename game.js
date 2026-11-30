@@ -521,7 +521,7 @@ function win(){
  }
 
  update();
- say(mode==="campaign"?"STAGE CLEAR! "+ "★".repeat(progress.stars?.[level]||1)+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | 3★ LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
+ say(mode==="campaign"?"STAGE CLEAR! "+ (progress.stars?.[level]||1)+" STAR(S)"+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | 3★ LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
  if(activeBuildChallenge)submitBuildChallenge();
  if(mode==="campaign"&&raceRoom)submitRace().catch(e=>say("RACE: "+e.message));
  sound(880,.3);
@@ -3786,7 +3786,7 @@ async function workshopPage(){
  for(const r of rows){const c=el('div','',{padding:'12px',border:'2px solid #555577',margin:'8px 0'});p.appendChild(c);const ratings=r.tim_ratings||[];paragraph(c,r.title+' — '+r.author+' | '+(ratings.length?(ratings.reduce((a,b)=>a+b.stars,0)/ratings.length).toFixed(1)+' / 5 ('+ratings.length+')':'Not rated'));
  button('PLAY / EDIT','#008855',()=>{try{const s=copy(r.machine);if(!Array.isArray(s.objects)||s.objects.length>500||s.objects.some(o=>!types[o.type])||!s.spawn||!s.goal)throw Error('Invalid machine');mode='community';history=[];future=[];restore(s);nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();}catch(e){msg.textContent=e.message;}},c);
  button("COPY LEVEL LINK","#335577",()=>{const u=new URL("./play.html",location.href);u.searchParams.set("level",r.id);shareLink(u.href);},c);
- if(session){for(let stars=1;stars<=5;stars++)button(String(stars)+' ★','#665522',async()=>{try{await request('/rest/v1/tim_ratings?on_conflict=level_id,player_id','POST',{level_id:r.id,player_id:session.user.id,stars},await token(),'resolution=merge-duplicates,return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);if(session.user.id===r.owner_id||session.user.id===LOG_ADMIN)button('REMOVE','#883333',async()=>{if(!confirm('Remove this machine?'))return;try{await request(ep+'?id=eq.'+r.id,'DELETE',undefined,await token(),'return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);}
+ if(session){for(let stars=1;stars<=5;stars++)button(String(stars)+' STAR','#665522',async()=>{try{await request('/rest/v1/tim_ratings?on_conflict=level_id,player_id','POST',{level_id:r.id,player_id:session.user.id,stars},await token(),'resolution=merge-duplicates,return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);if(session.user.id===r.owner_id||session.user.id===LOG_ADMIN)button('REMOVE','#883333',async()=>{if(!confirm('Remove this machine?'))return;try{await request(ep+'?id=eq.'+r.id,'DELETE',undefined,await token(),'return=minimal');workshopPage();}catch(e){msg.textContent=e.message;}},c);}
  }
  }catch(e){msg.textContent='ERROR: '+e.message;}
 }
