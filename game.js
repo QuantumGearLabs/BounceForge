@@ -459,24 +459,19 @@ function freeBuild(editor=false){
  reset();
 }
 
-function ballOverlapsObjective(b){
- if(objective==="goal"){
-  const x=clamp(b.x,goal.x,goal.x+goal.w);
-  const y=clamp(b.y,goal.y,goal.y+goal.h);
-  return Math.hypot(b.x-x,b.y-y)<=b.r;
- }
- return objects.some(o=>o.type===objective&&o.locked&&
-  dist(b,o)<=b.r+Math.max(18,radius(o))+4);
-}
+const OBJECTIVE_MIN_TRAVEL_X=100;
 function toggleRun(){
  if(won)reset();
  replayIndex=-1;
  running=!running;
  drag=pending=null;
  if(running){
-  // A ball already touching its objective when Run is pressed must leave
-  // the target area and enter it again before it can complete the level.
-  balls.forEach(b=>{b.objectiveBlocked=mode==="campaign"&&ballOverlapsObjective(b);});
+  // Pre-placed balls must travel horizontally before they can complete
+  // an objective. This prevents dropping a ball straight into a nearby goal.
+  balls.forEach(b=>{
+   b.runStartX=b.x;
+   b.objectiveArmed=mode!=="campaign"||types[b.type]?.kind!=="ball";
+  });
  }
  update();
  sound(running?660:330);
@@ -1222,14 +1217,16 @@ function physics(){
    b.x+=b.vx/4;
    b.y+=b.vy/4;
 
-   if(b.objectiveBlocked&&!ballOverlapsObjective(b))
-    b.objectiveBlocked=false;
+   if(mode==="campaign"&&!b.objectiveArmed&&
+    Math.abs(b.x-(b.runStartX??b.x))>=OBJECTIVE_MIN_TRAVEL_X)
+    b.objectiveArmed=true;
 
    for(const o of objects){
 
     const t=o.type;
     const kind=types[t].kind;
-    if(b.objectiveBlocked&&mode==="campaign"&&t===objective&&o.locked)
+    if(mode==="campaign"&&!b.objectiveArmed&&
+     types[b.type]?.kind==="ball"&&t===objective&&o.locked)
      continue;
 
     if(kind==="ball"||kind==="drive")
@@ -1621,8 +1618,8 @@ function physics(){
   !targets.length||o.locked;
 
  if(objective==="goal"&&balls.some(b=>
-  !b.collected&&!b.objectiveBlocked&&b.x>goal.x&&
-  b.x<goal.x+goal.w&&b.y>goal.y&&
+  !b.collected&&(mode!=="campaign"||b.objectiveArmed)&&
+  b.x>goal.x&&b.x<goal.x+goal.w&&b.y>goal.y&&
   b.y<goal.y+goal.h
  ))win();
 
