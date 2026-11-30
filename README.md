@@ -4,7 +4,16 @@
 
 ## Play
 
-https://quantumgearlabs.github.io/BounceForge/
+**[Play BounceForge](https://quantumgearlabs.github.io/BounceForge/)** — no installation required.
+
+## Help people discover BounceForge
+
+- Share the game link: https://quantumgearlabs.github.io/BounceForge/
+- Scan the QR code on the homepage to open the game.
+- Use the in-game **SHARE BUILD** button to publish a creation.
+- Use **CHALLENGE A FRIEND** to send someone a build challenge.
+- Open **COMMUNITY WORKSHOP** to browse community machines.
+- Enter the **WEEKLY COMMUNITY BUILD CHALLENGE**.
 
 ## Features
 
@@ -20,7 +29,7 @@ https://quantumgearlabs.github.io/BounceForge/
 
 ## Community features
 
-Players can publish a build or weekly challenge entry without an account. Shared builds use validated JSON snapshots and generic guest display names. Friend challenges use a share link and record attempts.
+Players can publish a build or weekly challenge entry without an account. Shared builds use validated JSON snapshots and generic guest display names. Friend challenges use a share link and record attempts. An account is optional for cloud saves and saved campaign scores.
 
 ## Technology
 
