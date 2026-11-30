@@ -2309,7 +2309,7 @@ function mainMenu(){
  if(betaTheme){
  center.style.background='radial-gradient(ellipse at top,#16475c,#081725 75%)';
  center.style.border='2px solid #70eaff';center.style.boxShadow='0 0 30px #45d7ff44';
- const lights=el('div','◆  ✦  ◆  ✦  ◆  ✦  ◆  ✦  ◆',{color:'#ff627c',letterSpacing:'9px',marginBottom:'12px'});lights.className='tim-lights';center.appendChild(lights);
+ const lights=el('div','CHRISTMAS LIGHTS',{color:'#ff627c',letterSpacing:'9px',marginBottom:'12px'});lights.className='tim-lights';center.appendChild(lights);
  center.appendChild(el('div','CHRISTMAS LABORATORY // DAWN PROTOCOL',{color:'#a9faff',letterSpacing:'2px',marginBottom:'12px'}));
  festiveClock(center);
  }
@@ -2509,7 +2509,7 @@ function mainMenu(){
   g.fillStyle="#203746";g.fillRect(370,55,230,112);
   g.strokeStyle="#65eaff";g.lineWidth=3;g.strokeRect(370,55,230,112);
   g.shadowColor="#55ddff";g.shadowBlur=18;g.fillStyle="#85faff";g.beginPath();g.arc(485,108,30+Math.sin(angle*3)*3,0,Math.PI*2);g.fill();g.shadowBlur=0;
-  g.fillStyle="#182619";g.font="bold 26px monospace";g.textAlign="center";g.fillText("☢",485,117);g.textAlign="left";
+  g.fillStyle="#182619";g.font="bold 26px monospace";g.textAlign="center";g.fillText("CORE",485,117);g.textAlign="left";
   for(let j=0;j<12;j++){g.fillStyle=j%2?"#f04b55":"#6cff79";g.fillRect(377+j*18,61,7,6);g.fillStyle=j%2?"#6cff79":"#f04b55";g.fillRect(377+j*18,155,7,6);}
   for(let j=0;j<10;j++){g.fillStyle=j%2?"#151b16":"#e5c548";g.fillRect(385+j*20,174,20,6);}
   g.restore();
