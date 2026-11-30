@@ -930,7 +930,10 @@ canvas.onpointerup=e=>{
  drag=null;
 };
 
-canvas.onpointercancel=()=>{drag=null;};
+canvas.onpointercancel=()=>{
+ if(drag&&drag.kind!=="line")reset();
+ drag=null;
+};
 
 canvas.oncontextmenu=e=>{
  e.preventDefault();
@@ -3601,7 +3604,12 @@ async function startRoomChannel(){
    remoteRoomState=other?.[1]?.state||null;
   }
   roomMotionTimer=setInterval(()=>{if(roomChannel&&running)roomChannel.send({type:"broadcast",event:"motion",payload:{client:roomClientId,balls:balls.filter(b=>!b.collected).map(b=>({x:b.x,y:b.y,r:b.r,type:b.type}))}});},120);
- }catch(e){say("LIVE ROOM ERROR: "+e.message);}
+ }catch(e){
+  say("LIVE ROOM ERROR: "+e.message);
+  clearInterval(roomMotionTimer);roomMotionTimer=null;
+  if(roomChannel&&roomClient)try{await roomClient.removeChannel(roomChannel);}catch(cleanupError){}
+  roomChannel=null;roomPeers=[];remoteRoomState=null;remoteRoomBalls=[];
+ }
 }
 async function submitRace(){const room=raceRoom;if(!room)return;const result=pendingRaceResult||(room.level===level?{room:room.code,frames,parts:objects.filter(o=>!o.locked).length}:null);if(!result)return;if(!session){pendingRaceResult=result;say("SIGN IN TO SAVE YOUR RACE SCORE");accountPage();return;}await request("/rest/v1/bf_race_results?on_conflict=room,player_id","POST",{room:result.room,player_id:session.user.id,player:username,frames:result.frames,parts:result.parts},await token(),"resolution=merge-duplicates,return=minimal");pendingRaceResult=null;say("RACE RESULT SUBMITTED");}
 function multiplayerPage(){
