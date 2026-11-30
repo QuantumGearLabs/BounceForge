@@ -3508,7 +3508,7 @@ function accountPage(){
  if(!session){button('QUICK PLAY (GUEST)','#008855',()=>login('guest'),p);button('REGISTER','#335577',()=>login('signup'),p);button('SIGN IN','#335577',()=>login('signin'),p);paragraph(p,'Guest accounts stay on this browser. Use a registered account for cross-device access. New accounts start a fresh campaign.');}
  else{button('SIGN OUT','#aa2244',async()=>{try{await syncCloud();clearTimeout(cloudTimer);storeSession(null);username='';progress={completed:[],achievements:[],last:0,best:{}};loadLevel(0);accountPage();}catch(e){msg.textContent=e.message;}},p);button('RENAME PLAYER','#335577',async()=>{try{const n=name.value.trim();if(!n||n.length>24)throw Error('Invalid name');username=n;storeSession({...session,username});await syncCloud();accountPage();}catch(e){msg.textContent=e.message;}},p);}
 }
-async async function leaderboardPage(){
+async function leaderboardPage(){
  const p=openPage('HALL OF ENGINEERS - ONLINE LEADERBOARD');
  paragraph(p,'Public scores use player display names. Sign-in is optional for viewing.');
  const msg=el('p','LOADING...');p.appendChild(msg);
@@ -3774,7 +3774,7 @@ async function weeklyChallenge(){
  }catch(e){msg.textContent='COULD NOT LOAD ENTRIES: '+e.message;}
 }
 function quickStart(){const p=openPage("QUICK START TUTORIAL");paragraph(p,"1. Select a ramp from the inventory. 2. Drag on the board to draw a slope. 3. Press RUN to test your machine. 4. Reset and adjust your design until the ball reaches the goal.");button("TRY A PRACTICE MACHINE","#008855",()=>{freeBuild();goal={x:750,y:450,w:100,h:70};objects=[object("ramp",70,160,350,240,true)];reset();setTool("ramp");say("PRACTICE: draw a ramp toward the goal, then press RUN.");},p);button("START CAMPAIGN","#335577",()=>loadLevel(0),p);}
-function weeklyChallenge(){const p=openPage("WEEKLY ENGINEERING CHALLENGE");const n=Math.floor(Date.now()/604800000)%50;paragraph(p,"This week's campaign challenge: level "+(n+1)+". Try to win with as few added components as possible.");button("PLAY WEEKLY CHALLENGE","#008855",()=>loadLevel(n),p);}
+
 function playWorkshopMachine(m){const s=copy(m);if(!Array.isArray(s.objects)||s.objects.length>500||s.objects.some(o=>!types[o.type])||!s.spawn||!s.goal)throw Error("Invalid machine");mode="community";history=[];future=[];restore(s);nextId=Math.max(0,...objects.map(o=>Number(o.id)||0))+1;closePage();}
 async function openSharedMachine(id){await loadSharedBuild(id,false);}
 async function workshopPage(){
