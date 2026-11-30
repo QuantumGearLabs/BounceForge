@@ -68,6 +68,7 @@ $("status").textContent="Connected · Room "+room+" · 20-player lobby";start(tr
 function cleanup(){cancelAnimationFrame(raf);if(channel&&client)client.removeChannel(channel);channel=null;client=null}
 $("solo").onclick=()=>{cleanup();start(false,"")};
 $("create").onclick=async()=>{cleanup();let code=Math.random().toString(36).slice(2,8).toUpperCase();$("roomCode").value=code;$("status").textContent="Connecting...";try{await connect(code,true)}catch(e){$("status").textContent=e.message;cleanup()}};
+$("copyRoom").onclick=async()=>{let code=$("roomCode").value.trim();if(!code){$("status").textContent="Create a room first to get a code.";return}try{await navigator.clipboard.writeText(code);$("status").textContent="Room code copied: "+code}catch(e){window.prompt("Copy this room code:",code)}};
 $("join").onclick=async()=>{cleanup();let code=$("roomCode").value.trim();if(code.length<4){$("status").textContent="Enter the room code first.";return}$("status").textContent="Joining "+code+"...";try{await connect(code,false)}catch(e){$("status").textContent=e.message;cleanup()}};
 $("again").onclick=()=>{cleanup();$("end").style.display="none";$("lobby").style.display="grid";$("status").textContent="Create or join a room to start another online match."};
 $("menu").onclick=()=>{cleanup();$("end").style.display="none";$("lobby").style.display="grid"};
