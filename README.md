@@ -9,7 +9,6 @@
 ## Help people discover BounceForge
 
 - Share the game link: https://quantumgearlabs.github.io/BounceForge/
-- Scan the QR code on the homepage to open the game.
 - Use the in-game **SHARE BUILD** button to publish a creation.
 - Use **CHALLENGE A FRIEND** to send someone a build challenge.
 - Open **COMMUNITY WORKSHOP** to browse community machines.
