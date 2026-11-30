@@ -3585,7 +3585,7 @@ function multiplayerPage(){
  button("CREATE ROOM","#008855",async()=>{
   try{await leaveRoomChannel();roomMode=modeSelect.value;
    const code=crypto.randomUUID().replace(/-/g,"").slice(0,10).toLowerCase();
-   const room={code,level:Math.floor(Math.random()*50),owner_id:session?.user?.id||null,mode:roomMode,build_state:{},player_states:{}};
+   const room={code,level:Math.floor(Math.random()*50),owner_id:session?.user?.id||null,mode:roomMode,build_state:{objects:[],spawn:{x:100,y:80},goal:{x:850,y:450,w:80,h:60},objective:"goal",gravity:.34},player_states:{}};
    await request("/rest/v1/bf_race_rooms","POST",room,session?await token():undefined,"return=minimal");
    raceRoom=room;await startRoomChannel();multiplayerPage();
   }catch(e){msg.textContent="CREATE FAILED: "+e.message;}
@@ -3595,7 +3595,11 @@ function multiplayerPage(){
   paragraph(p,"ROOM "+raceRoom.code+" | "+roomMode.toUpperCase()+" | LEVEL "+(raceRoom.level+1));
   const peers=el("p","ONLINE: "+(roomPeers.length+1)+" | "+roomPeers.map(x=>x.name||"Player").join(", "));peers.dataset.bfPeers="1";p.appendChild(peers);
   button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);
-  button("OPEN BUILD BOARD","#008855",()=>{freeBuild(true);say(roomMode==="collaborate"?"SHARED MACHINE — BOTH PLAYERS CAN BUILD":"COMPETE — BUILD YOUR OWN MACHINE; WATCH THE OTHER BUILD");closePage();},p);
+  button("OPEN BUILD BOARD","#008855",()=>{
+   if(roomMode==="compete")freeBuild(true);
+   else{mode="editor";history=[];future=[];closePage();reset();}
+   say(roomMode==="collaborate"?"SHARED MACHINE — BOTH PLAYERS CAN BUILD":"COMPETE — BUILD YOUR OWN MACHINE; WATCH THE OTHER BUILD");
+  },p);
   button("RACE CAMPAIGN LEVEL","#226677",()=>loadLevel(raceRoom.level),p);
   button("REFRESH RESULTS","#335577",async()=>{try{const rows=await request("/rest/v1/bf_race_results?room=eq."+raceRoom.code+"&select=player,frames,parts&order=frames.asc,parts.asc","GET");msg.textContent=rows.map((x,i)=>(i+1)+". "+x.player+" | "+x.frames+" frames | "+x.parts+" parts").join(" / ")||"No results yet";}catch(e){msg.textContent=e.message;}},p);
   if(!session)button("SIGN IN TO SAVE YOUR SCORE","#335577",accountPage,p);
