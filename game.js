@@ -740,7 +740,21 @@ function hit(p){
  );
 }
 
+function ballPlacementBlocked(x,y,type){
+ if(mode!=="campaign"||types[type]?.kind!=="ball")return false;
+ const r=type==="bowling ball"?19:type==="basketball"?16:type==="tennis ball"?9:12;
+ const left=goal.x-r-12;
+ const right=goal.x+goal.w+r+12;
+ const top=goal.y-220;
+ const bottom=goal.y+goal.h+r+12;
+ return x>=left&&x<=right&&y>=top&&y<=bottom;
+}
+
 function add(o){
+ if(types[o.type]?.kind==="ball"&&ballPlacementBlocked(o.x,o.y,o.type)){
+  say("BALL PLACEMENT BLOCKED - KEEP CLEAR OF THE GOAL");
+  return false;
+ }
  checkpoint();
  objects.push(o);
 
@@ -901,8 +915,15 @@ canvas.onpointermove=e=>{
   const dx=mouse.x-drag.p.x;
   const dy=mouse.y-drag.p.y;
 
-  drag.o.x+=dx;
-  drag.o.y+=dy;
+  const nextX=drag.o.x+dx;
+  const nextY=drag.o.y+dy;
+  if(types[drag.o.type]?.kind==="ball"&&
+   ballPlacementBlocked(nextX,nextY,drag.o.type)){
+   say("BALL PLACEMENT BLOCKED - KEEP CLEAR OF THE GOAL");
+   return;
+  }
+  drag.o.x=nextX;
+  drag.o.y=nextY;
 
   if(Number.isFinite(drag.o.x2)){
    drag.o.x2+=dx;
