@@ -506,7 +506,7 @@ function win(){
  }
 
  update();
- say(mode==="campaign"?"STAGE CLEAR! "+ "★".repeat(progress.stars?.[level]||1)+" | "+coinBalance()+" COINS":"STAGE CLEAR!");
+ say(mode==="campaign"?"STAGE CLEAR! "+ "★".repeat(progress.stars?.[level]||1)+" | "+coinBalance()+" COINS"+(allLevelsThreeStarred()?" | TELEPORTER UNLOCKED":" | 3★ LEVELS: "+Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).filter(Boolean).length+"/50"):"STAGE CLEAR!");
  if(mode==="campaign"&&raceRoom)submitRace().catch(e=>say("RACE: "+e.message));
  sound(880,.3);
 }
@@ -3346,6 +3346,7 @@ window.addEventListener("keydown",keyboard);
 
 function destroy(){
  disposed=true;clearTimeout(cloudTimer);clearInterval(festiveTimer);
+ if(typeof leaveRoomChannel==="function")leaveRoomChannel().catch(()=>{});
 
  cancelAnimationFrame(raf);
 
@@ -3535,12 +3536,15 @@ function broadcastRoomState(){
 }
 async function startRoomChannel(){
  if(!raceRoom)return;
+ roomPlayerName=username||"Player";
  await leaveRoomChannel();
  try{
   const sdk=await loadRealtimeClient();roomClient=sdk.createClient(API,PUBLIC_KEY);
   roomChannel=roomClient.channel("bounceforge-room-"+raceRoom.code,{config:{broadcast:{self:false},presence:{key:roomClientId}}});
   roomChannel.on("broadcast",{event:"build"},({payload})=>{
    if(!payload?.state||payload.client===roomClientId)return;
+   const valid=Array.isArray(payload.state.objects)&&payload.state.objects.length<=500&&payload.state.objects.every(o=>o&&types[o.type])&&payload.state.spawn&&payload.state.goal;
+   if(!valid)return;
    if(roomMode==="collaborate"&&payload.mode==="collaborate"){
     roomSyncing=true;history=[];future=[];restore(payload.state);roomSyncing=false;say((payload.name||"Player")+" updated the shared machine");
    }else if(roomMode==="compete"&&payload.mode==="compete"){remoteRoomState=payload.state;}
@@ -3589,7 +3593,7 @@ function multiplayerPage(){
  button("JOIN ROOM","#335577",()=>join(input.value.trim().toLowerCase()),p);
  if(raceRoom){
   paragraph(p,"ROOM "+raceRoom.code+" | "+roomMode.toUpperCase()+" | LEVEL "+(raceRoom.level+1));
-  const peers=el("p","CONNECTING PLAYERS…");peers.dataset.bfPeers="1";p.appendChild(peers);
+  const peers=el("p","ONLINE: "+(roomPeers.length+1)+" | "+roomPeers.map(x=>x.name||"Player").join(", "));peers.dataset.bfPeers="1";p.appendChild(peers);
   button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);
   button("OPEN BUILD BOARD","#008855",()=>{freeBuild(true);say(roomMode==="collaborate"?"SHARED MACHINE — BOTH PLAYERS CAN BUILD":"COMPETE — BUILD YOUR OWN MACHINE; WATCH THE OTHER BUILD");closePage();},p);
   button("RACE CAMPAIGN LEVEL","#226677",()=>loadLevel(raceRoom.level),p);
