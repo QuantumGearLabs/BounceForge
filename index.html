@@ -43,9 +43,6 @@ article,.share-panel{background:linear-gradient(145deg,#14364d,#0e2334);border:1
 article h3{margin:0 0 8px;color:var(--cyan)}
 article p,.muted{color:var(--muted);margin:0}
 .share-panel{display:flex;gap:26px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.qr{text-align:center;min-width:180px}
-.qr img{width:164px;height:164px;background:white;padding:8px;border-radius:10px}
-.qr small{display:block;color:var(--muted);margin-top:5px}
 footer{margin-top:55px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 @media(max-width:600px){main{padding:20px 16px 45px}.share-panel{justify-content:center;text-align:center}}
 </style>
@@ -89,14 +86,10 @@ footer{margin-top:55px;padding-top:20px;border-top:1px solid var(--line);color:v
 <h2>Help someone discover BounceForge</h2>
 <div class="share-panel">
 <div style="flex:1;min-width:230px">
-<p>Scan the QR code to open BounceForge, or copy the game link and send it to a friend. You can share it in a message — no social media account needed.</p>
+<p>Copy the game link and send it directly to a friend in a message. No social media account needed.</p>
 <p><a href="https://quantumgearlabs.github.io/BounceForge/">https://quantumgearlabs.github.io/BounceForge/</a></p>
 <button class="secondary" id="copyButton" type="button">COPY GAME LINK</button>
 <p id="copyStatus" class="muted" role="status" aria-live="polite"></p>
-</div>
-<div class="qr">
-<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;data=https%3A%2F%2Fquantumgearlabs.github.io%2FBounceForge%2F" alt="QR code linking to BounceForge">
-<small>Scan to play BounceForge</small>
 </div>
 </div>
 </section>
