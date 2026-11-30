@@ -128,9 +128,16 @@ function save(){
  }catch(e){}
 }
 
+const gameWording={};
+const gameWordingKeys=new Set();
+function wording(text){
+ if(typeof text!=="string"||!text)return text;
+ gameWordingKeys.add(text);
+ return gameWording[text]??text;
+}
 function el(tag,text="",style={}){
  const e=document.createElement(tag);
- e.textContent=text;
+ e.textContent=wording(text);
  Object.assign(e.style,style);
  return e;
 }
@@ -2595,7 +2602,7 @@ function mainMenu(){
  ["COMMUNITY WORKSHOP",workshopPage,"#225544"],
  ["ENGINEER PROFILE",engineerProfile,"#225544"],
  ["DAILY CHALLENGE",dailyPuzzle,"#664422"],
- ...(session?.user?.id===LOG_ADMIN?[["DEVELOPER CONTROL PANEL",developerPanel,"#883333"]]:[]),
+ ...(session?.user?.id===LOG_ADMIN?[["EDIT GAME WORDING",wordingEditor,"#883333"],["DEVELOPER CONTROL PANEL",developerPanel,"#883333"]]:[]),
    ["PLAYER PROFILE",accountPage,"#225544"],
    ["CLOUD SAVES",cloudPage,"#225544"],
    ["ACHIEVEMENTS",
@@ -3519,6 +3526,43 @@ async function leaderboardPage(){
 function cloudPage(){const p=openPage('CLOUD SAVES');const msg=el('p',session?'SIGNED IN AS '+username:'SIGN IN FIRST');p.appendChild(msg);if(!session){button('PLAYER PROFILE','#008855',accountPage,p);return;}button('SAVE NOW','#008855',async()=>{try{await syncCloud();msg.textContent='CLOUD SAVE COMPLETE';}catch(e){msg.textContent=e.message;}},p);button('LOAD CLOUD SAVE','#335577',async()=>{try{if(cloudBusy)throw Error('Save in progress');clearTimeout(cloudTimer);const d=await readCloud();if(!d)throw Error('No cloud save found');applyCloud(d);}catch(e){msg.textContent=e.message;}},p);paragraph(p,'Campaign wins and machine edits autosave while signed in. Save manually before closing the tab.');}
 
 const LOG_ADMIN='edb1f6d3-6c62-4e50-822e-21a78055ca74';
+async function loadGameWording(){
+ try{
+  const rows=await request('/rest/v1/bf_game_wording?select=translations&id=eq.true');
+  const saved=rows?.[0]?.translations;
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))Object.assign(gameWording,saved);
+ }catch(e){console.warn('Game wording could not be loaded:',e.message);}
+}
+function wordingEditor(){
+ if(session?.user?.id!==LOG_ADMIN)return;
+ const p=openPage('EDIT ALL GAME WORDING');
+ paragraph(p,'Change the text used throughout BounceForge. Your saved wording is shared with every player. Leave a replacement blank to show the original wording.');
+ const msg=el('p','');p.appendChild(msg);
+ const list=el('div','');p.appendChild(list);
+ const entries=[...gameWordingKeys].sort((a,b)=>a.localeCompare(b));
+ entries.forEach(original=>{
+  const wrap=el('label',original,{display:'block',margin:'12px 0',color:'#ffdd88'});
+  const input=el('textarea','',{display:'block',width:'100%',minHeight:'48px',boxSizing:'border-box',marginTop:'5px',padding:'9px'});
+  input.value=gameWording[original]??'';
+  input.dataset.original=original;
+  wrap.appendChild(input);list.appendChild(wrap);
+ });
+ button('SAVE CHANGES','#008855',async()=>{
+  try{
+   if(session?.user?.id!==LOG_ADMIN)throw Error('Owner sign-in required.');
+   msg.textContent='SAVING...';
+   const translations={};
+   list.querySelectorAll('textarea').forEach(input=>{const value=input.value.trim();if(value&&value!==input.dataset.original)translations[input.dataset.original]=value;});
+   const t=await token();
+   await request('/rest/v1/bf_game_wording?on_conflict=id','POST',{id:true,translations,updated_at:new Date().toISOString()},t,'resolution=merge-duplicates,return=minimal');
+   Object.keys(gameWording).forEach(k=>delete gameWording[k]);Object.assign(gameWording,translations);
+   msg.textContent='SAVED. Reloading the game wording...';
+   setTimeout(()=>{if(page===p)mainMenu();},250);
+  }catch(e){msg.textContent='SAVE FAILED: '+e.message;}
+ },p);
+ button('CANCEL','#555577',mainMenu,p);
+}
+
 async function developerLog(){
  const p=openPage('DEVELOPER LOG');
  const msg=el('p','LOADING...');p.appendChild(msg);
@@ -3801,7 +3845,7 @@ clearTimeout(cloudTimer);
 if(session)readCloud().then(d=>{if(d&&!disposed){applyCloud(d);mainMenu();}else if(!disposed)accountPage();}).catch(e=>say("CLOUD LOAD FAILED: "+e.message)).finally(()=>{loadingCloud=false;});else loadingCloud=false;
 setTool("ramp");
 applyCosmetic();
-mainMenu();
+loadGameWording().finally(()=>{if(!disposed)mainMenu();});
 const pageParams=new URLSearchParams(location.search);
 const sharedLevel=pageParams.get("level");if(sharedLevel)openSharedMachine(sharedLevel);
 const sharedBuild=pageParams.get("build");if(sharedBuild)loadSharedBuild(sharedBuild,pageParams.get("challenge")==="1");
