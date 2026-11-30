@@ -16,6 +16,8 @@ const copy=v=>JSON.parse(JSON.stringify(v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 let progress={completed:[],achievements:[],last:0};
+function allLevelsThreeStarred(){return Array.from({length:50},(_,i)=>Number(progress.stars?.[i]||0)>=3).every(Boolean);}
+function refreshTeleportUnlock(){const b=toolButtons.teleporter;if(b)b.style.display=allLevelsThreeStarred()?"":"none";if(!allLevelsThreeStarred()&&tool==="teleporter")setTool("ramp");}
 
 try{
  progress={...progress,...JSON.parse(localStorage.getItem(KEY)||"{}")};
@@ -351,6 +353,7 @@ function redo(){
 
 function reset(){
  queueCloud();
+ if(raceRoom&&!roomSyncing)broadcastRoomState();
  running=false;
  won=false;
  frames=0;
@@ -499,6 +502,7 @@ function win(){
    achievement("MASTER ENGINEER");
 
   save();
+  refreshTeleportUnlock();
  }
 
  update();
@@ -622,6 +626,7 @@ button("EXIT","#aa2244",destroy,controls);
 const toolButtons={};
 
 function setTool(t){
+ if(t==="teleporter"&&!allLevelsThreeStarred()){say("TELEPORTER LOCKED — EARN 3 STARS ON ALL 50 LEVELS");return;}
  tool=t;
  drag=pending=null;
 
@@ -645,6 +650,7 @@ function setTool(t){
  toolButtons[t].title=
   types[t]?.description||t;
 });
+refreshTeleportUnlock();
 
 function snap(v){
  return settings.snap?Math.round(v/4)*4:v;
@@ -2094,7 +2100,13 @@ function render(){
 
  ctx.globalAlpha=1;
  ctx.restore();
-
+ if(raceRoom&&roomMode==="compete"&&remoteRoomState?.objects){
+  ctx.save();ctx.globalAlpha=.28;
+  const localObjects=objects;objects=remoteRoomState.objects.filter(o=>types[o.type]);
+  syncBelts();objects.filter(isDrive).forEach(drawDriveBelt);objects.forEach(sprite);
+  objects=localObjects;ctx.restore();
+ }
+ if(remoteRoomBalls.length){ctx.save();ctx.globalAlpha=.8;for(const b of remoteRoomBalls)rect(b.x-b.r,b.y-b.r,b.r*2,b.r*2,"#ff66dd");ctx.restore();}
  text("TIME: "+(frames/60).toFixed(2),
   15,22,themeColor("#ffdd33","#a9faff")
  );
@@ -2523,7 +2535,7 @@ function mainMenu(){
   ["ONLINE LEADERBOARD",leaderboardPage,"#225544"],
   ["DEVELOPER LOG",developerLog,"#664422"],
  ["COIN SHOP",coinShop,"#886622"],
- ["MULTIPLAYER RACE",multiplayerPage,"#226677"],
+ ["MULTIPLAYER",multiplayerPage,"#226677"],
  ["QUICK START TUTORIAL",quickStart,"#226677"],
  ["WEEKLY CHALLENGE",weeklyChallenge,"#664422"],
  ["SHARE BOUNCEFORGE",shareGame,"#335577"],
@@ -3403,6 +3415,7 @@ async function readCloud(){const t=await token();return (await request('/rest/v1
 function applyCloud(d){
  if(!d?.progress||!Array.isArray(d.machine?.objects)||d.machine.objects.some(o=>!types[o.type]))throw Error('Invalid cloud save');
  progress={completed:[],achievements:[],last:0,best:{},...d.progress};
+ refreshTeleportUnlock();
  Object.assign(settings,d.settings||{});mode=d.mode||'campaign';level=clamp(Number(d.level)||0,0,49);
  history=[];future=[];restore(d.machine);nextId=Math.max(0,...objects.map(o=>o.id||0))+1;
  soundtrack.volume=clamp(settings.music/100,0,1);crt.style.display=settings.crt?'block':'none';
@@ -3482,8 +3495,109 @@ function applyCosmetic(){const item=shopItems.find(x=>x[0]===progress.equipped&&
 function useShopTool(id){if(id==="grid"){settings.snap=!settings.snap;say("PRECISION SNAP "+(settings.snap?"ON":"OFF"));}if(id==="counter"){const counts={};for(const o of objects)counts[o.type]=(counts[o.type]||0)+1;alert(Object.entries(counts).map(([k,v])=>k+": "+v).join("\\n")||"No parts");}if(id==="blueprint"){const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="bounceforge-blueprint.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}if(id==="slow"){speed=.25;speedButton.textContent="0.25x";say("SLOW MOTION ENABLED");}save();}
 function coinShop(){const p=openPage("COIN SHOP");paragraph(p,"Balance: "+coinBalance()+" coins | 30 coins per new campaign star. Free Build awards nothing.");progress.owned ||= [];for(const [category,title] of [["lab","LABORATORY SKINS"],["ball","BALL SKINS"],["tool","ENGINEERING TOOLS"]]){section(p,title);for(const [id,name,price,color,kind] of shopItems.filter(x=>x[4]===category)){const owned=progress.owned.includes(id);button(name+" | "+(owned?(kind==="tool"?"USE":"EQUIP"):price+" coins"),color,()=>{if(!owned){if(coinBalance()<price){paragraph(p,"Not enough coins.");return;}progress.coins=coinBalance()-price;progress.owned.push(id);}if(kind==="lab")progress.equipped=id;if(kind==="ball")progress.ballSkin=id;applyCosmetic();save();if(kind==="tool"){closePage();useShopTool(id);}else coinShop();},p);}}button("DEFAULT SKINS","#335577",()=>{progress.equipped=null;progress.ballSkin=null;applyCosmetic();save();coinShop();},p);}
 let raceRoom=null,pendingRaceResult=null;
+let roomMode="compete",roomChannel=null,roomClient=null,roomClientId=crypto.randomUUID(),roomPeers=[],remoteRoomState=null,remoteRoomBalls=[];
+let roomSyncing=false,roomStateTimer=null,roomMotionTimer=null;
+let roomPlayerName="Player";
+function loadRealtimeClient(){
+ if(window.supabase?.createClient)return Promise.resolve(window.supabase);
+ return new Promise((resolve,reject)=>{
+  let script=document.querySelector('script[data-bf-supabase]');
+  if(!script){script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";script.dataset.bfSupabase="1";document.head.appendChild(script);}
+  script.addEventListener("load",()=>window.supabase?.createClient?resolve(window.supabase):reject(Error("Realtime library failed to load")),{once:true});
+  script.addEventListener("error",()=>reject(Error("Could not load realtime library")),{once:true});
+ });
+}
+async function leaveRoomChannel(){
+ clearTimeout(roomStateTimer);clearInterval(roomMotionTimer);roomStateTimer=roomMotionTimer=null;
+ if(roomChannel&&roomClient)try{await roomClient.removeChannel(roomChannel);}catch(e){}
+ roomChannel=null;roomPeers=[];remoteRoomState=null;remoteRoomBalls=[];
+}
+async function persistRoomState(){
+ if(!raceRoom||roomSyncing)return;
+ try{
+  if(roomMode==="collaborate"){
+   await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(raceRoom.code),"PATCH",{build_state:snapshot()},undefined,"return=minimal");
+  }else{
+   const rows=await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(raceRoom.code)+"&select=player_states","GET");
+   const states=rows[0]?.player_states||{};
+   states[roomClientId]={name:roomPlayerName,state:snapshot(),updated_at:new Date().toISOString()};
+   await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(raceRoom.code),"PATCH",{player_states:states},undefined,"return=minimal");
+  }
+ }catch(e){say("ROOM SAVE: "+e.message);}
+}
+function broadcastRoomState(){
+ if(!raceRoom||!roomChannel||roomSyncing)return;
+ clearTimeout(roomStateTimer);
+ roomStateTimer=setTimeout(async()=>{
+  await persistRoomState();
+  roomChannel?.send({type:"broadcast",event:"build",payload:{client:roomClientId,mode:roomMode,name:roomPlayerName,state:snapshot()}});
+ },250);
+}
+async function startRoomChannel(){
+ if(!raceRoom)return;
+ await leaveRoomChannel();
+ try{
+  const sdk=await loadRealtimeClient();roomClient=sdk.createClient(API,PUBLIC_KEY);
+  roomChannel=roomClient.channel("bounceforge-room-"+raceRoom.code,{config:{broadcast:{self:false},presence:{key:roomClientId}}});
+  roomChannel.on("broadcast",{event:"build"},({payload})=>{
+   if(!payload?.state||payload.client===roomClientId)return;
+   if(roomMode==="collaborate"&&payload.mode==="collaborate"){
+    roomSyncing=true;history=[];future=[];restore(payload.state);roomSyncing=false;say((payload.name||"Player")+" updated the shared machine");
+   }else if(roomMode==="compete"&&payload.mode==="compete"){remoteRoomState=payload.state;}
+  });
+  roomChannel.on("broadcast",{event:"motion"},({payload})=>{if(payload?.client!==roomClientId)remoteRoomBalls=payload?.balls||[];});
+  roomChannel.on("presence",{event:"sync"},()=>{
+   roomPeers=Object.values(roomChannel.presenceState()).flat().filter(x=>x.client!==roomClientId);
+   const line=page?.querySelector("[data-bf-peers]");if(line)line.textContent="ONLINE: "+(roomPeers.length+1)+" | "+roomPeers.map(x=>x.name||"Player").join(", ");
+  });
+  await new Promise((resolve,reject)=>roomChannel.subscribe(async status=>{
+   if(status==="SUBSCRIBED"){await roomChannel.track({client:roomClientId,name:roomPlayerName,mode:roomMode});resolve();}
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")reject(Error("Realtime connection failed: "+status));
+  }));
+  if(roomMode==="collaborate"&&Array.isArray(raceRoom.build_state?.objects)){
+   roomSyncing=true;restore(raceRoom.build_state);roomSyncing=false;
+  }else if(roomMode==="compete"){
+   const other=Object.entries(raceRoom.player_states||{}).find(([id])=>id!==roomClientId);
+   remoteRoomState=other?.[1]?.state||null;
+  }
+  roomMotionTimer=setInterval(()=>{if(roomChannel&&running)roomChannel.send({type:"broadcast",event:"motion",payload:{client:roomClientId,balls:balls.filter(b=>!b.collected).map(b=>({x:b.x,y:b.y,r:b.r,type:b.type}))}});},120);
+ }catch(e){say("LIVE ROOM ERROR: "+e.message);}
+}
 async function submitRace(){const room=raceRoom;if(!room)return;const result=pendingRaceResult||(room.level===level?{room:room.code,frames,parts:objects.filter(o=>!o.locked).length}:null);if(!result)return;if(!session){pendingRaceResult=result;say("SIGN IN TO SAVE YOUR RACE SCORE");accountPage();return;}await request("/rest/v1/bf_race_results?on_conflict=room,player_id","POST",{room:result.room,player_id:session.user.id,player:username,frames:result.frames,parts:result.parts},await token(),"resolution=merge-duplicates,return=minimal");pendingRaceResult=null;say("RACE RESULT SUBMITTED");}
-function multiplayerPage(){const p=openPage("MULTIPLAYER RACE");paragraph(p,"Create or join a room without signing in. Sign in only if you want to save your race score. This is asynchronous competitive multiplayer, not live co-building.");const msg=el("p","");p.appendChild(msg);const input=el("input");input.placeholder="Room code";input.maxLength=12;p.appendChild(input);async function join(code){try{const rows=await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(code),"GET",undefined,session?await token():undefined);if(!rows.length)throw Error("Room not found");raceRoom=rows[0];multiplayerPage();}catch(e){msg.textContent=e.message;}}button("CREATE ROOM","#008855",async()=>{try{const code=crypto.randomUUID().slice(0,8);const room={code,level:Math.floor(Math.random()*50),owner_id:session?.user?.id||null};await request("/rest/v1/bf_race_rooms","POST",room,session?await token():undefined,"return=minimal");raceRoom=room;multiplayerPage();}catch(e){msg.textContent=e.message;}},p);button("JOIN ROOM","#335577",()=>join(input.value.trim().toLowerCase()),p);if(raceRoom){paragraph(p,"Room: "+raceRoom.code+" | Level "+(raceRoom.level+1));button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);button("RACE NOW","#008855",()=>loadLevel(raceRoom.level),p);button("REFRESH RESULTS","#335577",async()=>{try{const rows=await request("/rest/v1/bf_race_results?room=eq."+raceRoom.code+"&select=player,frames,parts&order=frames.asc,parts.asc","GET",undefined,session?await token():undefined);msg.textContent=rows.map((x,i)=>(i+1)+". "+x.player+" | "+x.frames+" frames | "+x.parts+" parts").join(" / ")||"No results yet";}catch(e){msg.textContent=e.message;}},p);if(!session)button("SIGN IN TO SAVE YOUR SCORE","#335577",accountPage,p);button("LEAVE ROOM","#883333",()=>{raceRoom=null;multiplayerPage();},p);}}
+function multiplayerPage(){
+ const p=openPage("BOUNCEFORGE MULTIPLAYER");
+ paragraph(p,"Create or join a room with a code. Neither player needs an account. Sign in only to save campaign race scores.");
+ const msg=el("p","");p.appendChild(msg);
+ const modeSelect=el("select","",{display:"block",padding:"12px",margin:"10px 0",background:"#102c40",color:"#fff"});
+ [["collaborate","COLLABORATE — one shared machine"],["compete","COMPETE — separate machines"]].forEach(([v,t])=>{const o=el("option",t);o.value=v;modeSelect.appendChild(o);});
+ modeSelect.value=roomMode;p.appendChild(modeSelect);
+ const input=el("input");input.placeholder="Room code";input.maxLength=12;p.appendChild(input);
+ async function join(code){
+  try{const rows=await request("/rest/v1/bf_race_rooms?code=eq."+encodeURIComponent(code),"GET");
+   if(!rows.length)throw Error("Room not found");
+   raceRoom=rows[0];roomMode=raceRoom.mode||"compete";await startRoomChannel();multiplayerPage();
+  }catch(e){msg.textContent=e.message;}
+ }
+ button("CREATE ROOM","#008855",async()=>{
+  try{await leaveRoomChannel();roomMode=modeSelect.value;
+   const code=crypto.randomUUID().replace(/-/g,"").slice(0,10).toLowerCase();
+   const room={code,level:Math.floor(Math.random()*50),owner_id:session?.user?.id||null,mode:roomMode,build_state:{},player_states:{}};
+   await request("/rest/v1/bf_race_rooms","POST",room,session?await token():undefined,"return=minimal");
+   raceRoom=room;await startRoomChannel();multiplayerPage();
+  }catch(e){msg.textContent="CREATE FAILED: "+e.message;}
+ },p);
+ button("JOIN ROOM","#335577",()=>join(input.value.trim().toLowerCase()),p);
+ if(raceRoom){
+  paragraph(p,"ROOM "+raceRoom.code+" | "+roomMode.toUpperCase()+" | LEVEL "+(raceRoom.level+1));
+  const peers=el("p","CONNECTING PLAYERS…");peers.dataset.bfPeers="1";p.appendChild(peers);
+  button("COPY ROOM CODE","#335577",()=>shareLink(raceRoom.code),p);
+  button("OPEN BUILD BOARD","#008855",()=>{freeBuild(true);say(roomMode==="collaborate"?"SHARED MACHINE — BOTH PLAYERS CAN BUILD":"COMPETE — BUILD YOUR OWN MACHINE; WATCH THE OTHER BUILD");closePage();},p);
+  button("RACE CAMPAIGN LEVEL","#226677",()=>loadLevel(raceRoom.level),p);
+  button("REFRESH RESULTS","#335577",async()=>{try{const rows=await request("/rest/v1/bf_race_results?room=eq."+raceRoom.code+"&select=player,frames,parts&order=frames.asc,parts.asc","GET");msg.textContent=rows.map((x,i)=>(i+1)+". "+x.player+" | "+x.frames+" frames | "+x.parts+" parts").join(" / ")||"No results yet";}catch(e){msg.textContent=e.message;}},p);
+  if(!session)button("SIGN IN TO SAVE YOUR SCORE","#335577",accountPage,p);
+  button("LEAVE ROOM","#883333",async()=>{await leaveRoomChannel();raceRoom=null;multiplayerPage();},p);
+ }
+}
 function shareLink(url){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>say("LINK COPIED")).catch(()=>prompt("Copy this link:",url));}else prompt("Copy this link:",url);}
 function shareGame(){shareLink(new URL("./",location.href).href);}
 function quickStart(){const p=openPage("QUICK START TUTORIAL");paragraph(p,"1. Select a ramp from the inventory. 2. Drag on the board to draw a slope. 3. Press RUN to test your machine. 4. Reset and adjust your design until the ball reaches the goal.");button("TRY A PRACTICE MACHINE","#008855",()=>{freeBuild();goal={x:750,y:450,w:100,h:70};objects=[object("ramp",70,160,350,240,true)];reset();setTool("ramp");say("PRACTICE: draw a ramp toward the goal, then press RUN.");},p);button("START CAMPAIGN","#335577",()=>loadLevel(0),p);}
