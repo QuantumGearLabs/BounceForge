@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BounceForge – Free Online Physics Sandbox & Machine Builder</title>
-<meta name="description" content="Play BounceForge free in your browser. Build physics machines, solve 50 puzzle levels, share your creations, challenge friends and enter weekly community builds.">
+<meta name="description" content="Play BounceForge, a free online physics sandbox game. Build machines, solve puzzles, share creations and challenge friends. No download needed.">
+<meta name="keywords" content="free physics sandbox game, online building game, physics puzzle game, machine builder, browser game">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://quantumgearlabs.github.io/BounceForge/">
 <meta property="og:type" content="website">
@@ -17,32 +18,115 @@
 <meta name="twitter:title" content="BounceForge – Free Online Physics Sandbox">
 <meta name="twitter:description" content="Build physics machines, share your creations and challenge friends.">
 <link rel="icon" href="icon.svg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"BounceForge","url":"https://quantumgearlabs.github.io/BounceForge/","genre":["Physics","Puzzle","Sandbox"],"gamePlatform":"Web browser","playMode":["SinglePlayer","MultiPlayer"],"description":"A free browser-based physics sandbox where players build machines, solve puzzles and share creations."}
+</script>
 <style>
-body{margin:0;background:#081725;color:#e7faff;font:18px system-ui,sans-serif}
-main{max-width:850px;margin:auto;padding:64px 24px}
-h1{font-size:clamp(44px,10vw,100px);color:#70eaff;margin:20px 0}
-a{color:#70eaff}
-.play{display:inline-block;background:#70eaff;color:#081725;padding:16px 30px;border-radius:8px;font-weight:bold;text-decoration:none}
+:root{color-scheme:dark;--bg:#081725;--panel:#10283b;--cyan:#70eaff;--muted:#b5c9d6;--line:#28506a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#174765 0,var(--bg) 60%);color:#e7faff;font:17px/1.6 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:38px 22px 64px}
+header{text-align:center;padding:35px 0 25px}
+.logo{width:76px;height:76px}
+.eyebrow{color:var(--cyan);font-size:13px;font-weight:800;letter-spacing:3px}
+h1{font-size:clamp(48px,10vw,88px);line-height:1.05;color:var(--cyan);margin:12px 0}
+h2{line-height:1.2}
+.lead{max-width:690px;margin:16px auto 26px;color:var(--muted);font-size:20px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:25px 0}
+a.button,button{display:inline-block;border:1px solid var(--cyan);border-radius:10px;padding:13px 20px;font:700 15px system-ui;text-decoration:none;cursor:pointer}
+.primary{background:var(--cyan);color:#081725}
+.secondary{background:#12334a;color:#e7faff}
+a{color:var(--cyan)}
 section{margin-top:48px}
-footer{margin-top:60px;color:#abc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+article,.share-panel{background:linear-gradient(145deg,#14364d,#0e2334);border:1px solid var(--line);border-radius:14px;padding:20px}
+article h3{margin:0 0 8px;color:var(--cyan)}
+article p,.muted{color:var(--muted);margin:0}
+.share-panel{display:flex;gap:26px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.qr{text-align:center;min-width:180px}
+.qr img{width:164px;height:164px;background:white;padding:8px;border-radius:10px}
+.qr small{display:block;color:var(--muted);margin-top:5px}
+footer{margin-top:55px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:600px){main{padding:20px 16px 45px}.share-panel{justify-content:center;text-align:center}}
 </style>
 </head>
 <body>
 <main>
-<img src="icon.svg" width="64" height="64" alt="">
-<p>QUANTUMGEAR LABS PRESENTS</p>
+<header>
+<img class="logo" src="icon.svg" alt="BounceForge logo">
+<div class="eyebrow">QUANTUMGEAR LABS PRESENTS</div>
 <h1>BounceForge</h1>
-<h2>Free online physics sandbox</h2>
-<p>Build. Experiment. Invent. Create clever chain-reaction machines in a free browser game.</p>
-<a class="play" href="play.html">PLAY BOUNCEFORGE FREE</a>
+<h2>Build it. Test it. Beat the challenge.</h2>
+<p class="lead">A free online physics sandbox where you build clever machines, solve puzzles and challenge your friends. Play straight in your browser — no download needed.</p>
+<div class="actions">
+<a class="button primary" href="play.html">▶ PLAY BOUNCEFORGE</a>
+<button class="secondary" id="shareButton" type="button">↗ SHARE BOUNCEFORGE</button>
+</div>
+<p id="shareStatus" class="muted" role="status" aria-live="polite"></p>
+</header>
+
 <section>
-<h2>Build machines and solve puzzles</h2>
-<p>Experiment with 57 components and 50 campaign levels. Try Free Build, create your own levels, and master the physics.</p>
-<h2>Share and challenge friends</h2>
-<p>Publish a machine, send a friend a challenge link, compare results on the public leaderboard and enter the weekly community building challenge.</p>
-<p>Play directly in your browser. No installation required.</p>
+<h2>Make something amazing</h2>
+<div class="grid">
+<article><h3>🛠 Build machines</h3><p>Experiment with 57 components, chain reactions and physics in Free Build.</p></article>
+<article><h3>🧩 Solve puzzles</h3><p>Work through 50 campaign levels and find your own way to reach the goal.</p></article>
+<article><h3>🤝 Build together</h3><p>Join a multiplayer room, collaborate on one machine or compete with separate builds.</p></article>
+<article><h3>🏆 Take a challenge</h3><p>Challenge a friend, compare scores on the leaderboard and enter the weekly community build challenge.</p></article>
+</div>
 </section>
-<footer>QuantumGear Labs · Independent browser game · Public playtest</footer>
+
+<section>
+<h2>Share a build. Challenge a friend.</h2>
+<div class="grid">
+<article><h3>Share your creation</h3><p>Open the game and choose <strong>SHARE BUILD</strong> to publish a build link that other players can open.</p></article>
+<article><h3>Challenge a friend</h3><p>Choose <strong>CHALLENGE A FRIEND</strong> in the game to create a challenge link. Send it directly to someone you know.</p></article>
+<article><h3>Community workshop</h3><p>Explore machines made by other BounceForge players. Open the game menu and choose <strong>COMMUNITY WORKSHOP</strong>.</p></article>
+<article><h3>Weekly building challenge</h3><p>Try the weekly theme and submit your machine. You can take part without creating an account.</p></article>
+</div>
+</section>
+
+<section>
+<h2>Help someone discover BounceForge</h2>
+<div class="share-panel">
+<div style="flex:1;min-width:230px">
+<p>Scan the QR code to open BounceForge, or copy the game link and send it to a friend. You can share it in a message — no social media account needed.</p>
+<p><a href="https://quantumgearlabs.github.io/BounceForge/">https://quantumgearlabs.github.io/BounceForge/</a></p>
+<button class="secondary" id="copyButton" type="button">COPY GAME LINK</button>
+<p id="copyStatus" class="muted" role="status" aria-live="polite"></p>
+</div>
+<div class="qr">
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;data=https%3A%2F%2Fquantumgearlabs.github.io%2FBounceForge%2F" alt="QR code linking to BounceForge">
+<small>Scan to play BounceForge</small>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Ready to build?</h2>
+<p class="muted">BounceForge is a free browser game by QuantumGear Labs. Jump in, experiment and see what you can invent.</p>
+<div class="actions"><a class="button primary" href="play.html">PLAY FOR FREE</a><a class="button secondary" href="https://github.com/QuantumGearLabs/BounceForge">VIEW THE PROJECT</a></div>
+</section>
+<footer>QuantumGear Labs · BounceForge public playtest · <a href="play.html">Play the game</a></footer>
 </main>
+<script>
+(()=>{
+ const url="https://quantumgearlabs.github.io/BounceForge/";
+ const share=document.getElementById("shareButton");
+ const copy=document.getElementById("copyButton");
+ const shareStatus=document.getElementById("shareStatus");
+ const copyStatus=document.getElementById("copyStatus");
+ async function copyLink(target){
+  try{await navigator.clipboard.writeText(url);target.textContent="LINK COPIED — SEND IT TO A FRIEND";}
+  catch(e){window.prompt("Copy this BounceForge link:",url);target.textContent="Copy the link from the box above.";}
+ }
+ copy.addEventListener("click",()=>copyLink(copyStatus));
+ share.addEventListener("click",async()=>{
+  if(navigator.share){
+   try{await navigator.share({title:"BounceForge",text:"Try this free online physics sandbox game!",url});shareStatus.textContent="Thanks for sharing BounceForge!";}
+   catch(e){if(e.name!=="AbortError")copyLink(shareStatus);}
+  }else await copyLink(shareStatus);
+ });
+})();
+</script>
 </body>
 </html>
