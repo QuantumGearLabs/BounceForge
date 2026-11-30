@@ -3509,14 +3509,40 @@ let raceRoom=null,pendingRaceResult=null;
 let roomMode="compete",roomChannel=null,roomClient=null,roomClientId=crypto.randomUUID(),roomPeers=[],remoteRoomState=null,remoteRoomBalls=[];
 let roomSyncing=false,roomStateTimer=null,roomMotionTimer=null;
 let roomPlayerName="Player";
+let realtimeLoadPromise=null;
 function loadRealtimeClient(){
  if(window.supabase?.createClient)return Promise.resolve(window.supabase);
- return new Promise((resolve,reject)=>{
+ if(realtimeLoadPromise)return realtimeLoadPromise;
+ realtimeLoadPromise=new Promise((resolve,reject)=>{
   let script=document.querySelector('script[data-bf-supabase]');
-  if(!script){script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";script.dataset.bfSupabase="1";document.head.appendChild(script);}
-  script.addEventListener("load",()=>window.supabase?.createClient?resolve(window.supabase):reject(Error("Realtime library failed to load")),{once:true});
-  script.addEventListener("error",()=>reject(Error("Could not load realtime library")),{once:true});
+  if(script&&script.dataset.bfLoaded==="1"){
+   realtimeLoadPromise=null;
+   reject(Error("Realtime library did not initialize; refresh and try again"));
+   return;
+  }
+  if(!script){
+   script=document.createElement("script");
+   script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+   script.dataset.bfSupabase="1";
+   document.head.appendChild(script);
+  }
+  const finish=()=>{
+   if(window.supabase?.createClient){
+    script.dataset.bfLoaded="1";
+    resolve(window.supabase);
+   }else{
+    realtimeLoadPromise=null;
+    reject(Error("Realtime library failed to initialize"));
+   }
+  };
+  script.addEventListener("load",finish,{once:true});
+  script.addEventListener("error",()=>{
+   realtimeLoadPromise=null;
+   reject(Error("Could not load realtime library"));
+  },{once:true});
+  if(script.readyState==="complete")finish();
  });
+ return realtimeLoadPromise;
 }
 async function leaveRoomChannel(){
  clearTimeout(roomStateTimer);clearInterval(roomMotionTimer);roomStateTimer=roomMotionTimer=null;
