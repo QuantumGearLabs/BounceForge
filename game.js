@@ -6,7 +6,7 @@
 
 window.TIM?.destroy?.();
 
-const betaTheme=true;
+let betaTheme=true;
 const themeColor=(classic,beta)=>beta;
 const W=1000,H=600;
 const KEY="TIM_MECHANICAL_43";
@@ -83,6 +83,7 @@ const parts=[
  ["hydraulic piston", "#ddaa66", "point", "Powered horizontal push."],
  ["force field", "#55ccff", "point", "Powered circular barrier."],
  ["snow cannon", "#cceeff", "point", "Launches a snowball when hit by a ball."],
+ ["fireworks", "#ffbb55", "point", "Powers up a ball and launches it with a fizzing spark trail."],
  ["mystery present", "#ff5577", "point", "Releases a surprise ball on contact."],
  ["electric christmas tree", "#33bb66", "point", "Lights up when powered."]
 ];
@@ -154,6 +155,36 @@ root.id="tim-ultimate";
 const festiveStyle=el('style');
 festiveStyle.textContent=`#tim-ultimate button{border:1px solid #438c9e!important;border-radius:5px!important;box-shadow:0 0 7px #45d7ff33!important;text-shadow:0 1px 2px #000} #tim-ultimate button:hover{filter:brightness(1.3);outline:1px solid #baffff} #tim-ultimate input,#tim-ultimate textarea{color:#e8ffff;background:#172b40;border:1px solid #438c9e} #tim-ultimate .tim-festive{background:linear-gradient(110deg,#19344c,#102d40,#391a32);border:1px solid #70eaff;padding:10px;text-align:center;color:#d9ffff;letter-spacing:1px;box-shadow:0 0 15px #45d7ff44} @keyframes timPulse{50%{opacity:.45}} #tim-ultimate .tim-lights{animation:timPulse 2s infinite alternate}`;
 root.appendChild(festiveStyle); festiveStyle.media=betaTheme?"all":"not all";
+function applyChristmasTheme(enabled,persist=false){
+ const previous=betaTheme;
+ betaTheme=Boolean(enabled);
+ if(persist&&session?.user?.id===LOG_ADMIN){
+  try{localStorage.setItem("TIM44_CHRISTMAS_THEME",betaTheme?"on":"off");}catch(e){}
+ }
+ festiveStyle.media=betaTheme?"all":"not all";
+ root.querySelectorAll(".tim-festive").forEach(e=>e.hidden=!betaTheme);
+ const palette=[
+  ["#101020","#081725"],["#202038","#102c40"],["#997744","#45d7dc"],
+  ["#ffdd33","#a9faff"],["#19192d","#0c2030"],["#25253e","#153247"],
+  ["#777766","#438c9e"]
+ ];
+ const normalize=c=>{const e=document.createElement("span");e.style.color=c;return e.style.color;};
+ for(const e of [root,...root.querySelectorAll("*")]){
+  for(const prop of ["backgroundColor","color","borderColor","borderBottomColor"]){
+   for(const [classic,beta] of palette){
+    const from=normalize(previous?beta:classic);
+    if(e.style[prop]===from){e.style[prop]=betaTheme?beta:classic;break;}
+   }
+  }
+ }
+}
+function syncChristmasThemeAccess(){
+ if(session?.user?.id===LOG_ADMIN){
+  let enabled=true;
+  try{enabled=localStorage.getItem("TIM44_CHRISTMAS_THEME")!=="off";}catch(e){}
+  applyChristmasTheme(enabled,false);
+ }else applyChristmasTheme(true,false);
+}
 function newYearStatus(now=new Date()){
  const year=now.getFullYear();
  const thisNewYearStart=new Date(year,11,31,0,0,0,0);
@@ -353,7 +384,8 @@ function makeBall(x,y,type="normal"){
   mass:data[1],bounce:data[2],
   gravity:1,warp:0,type,
   collected:false,trigger:null,
-  travelled:0,objectiveArmed:false
+  travelled:0,objectiveArmed:false,
+  fireworkTrail:0,fireworkColor:"#ffbb55"
  };
 }
 
@@ -1279,6 +1311,7 @@ function physics(){
  }
 
  const cannonContacts=new Set();
+ const fireworkContacts=new Set();
 
  for(let sub=0;sub<4;sub++){
 
@@ -1297,6 +1330,10 @@ function physics(){
    if(mode==="campaign"&&!b.objectiveArmed){
     b.travelled=(b.travelled||0)+Math.hypot(b.x-previousX,b.y-previousY);
     if(b.travelled>=OBJECTIVE_MIN_TRAVEL_X)b.objectiveArmed=true;
+   }
+   if(sub===0&&b.fireworkTrail>0){
+    if(frames%2===0)spark(b.x,b.y+8,b.fireworkColor||"#ffbb55",3);
+    b.fireworkTrail--;
    }
 
    for(const o of objects){
@@ -1320,6 +1357,24 @@ function physics(){
     if(t==="force field"&&o.active){if(d<r+b.r){b.x=o.x+dx/d*(r+b.r);b.y=o.y+dy/d*(r+b.r);const v=b.vx*dx/d+b.vy*dy/d;if(v<0){b.vx-=2*v*dx/d;b.vy-=2*v*dy/d;}}continue;}
     if(t==="robotic arm"||t==="hydraulic piston"){if(o.active&&!o.cooldown&&d<r+b.r){b.vx=t==="robotic arm"?8:18;b.vy=t==="robotic arm"?-15:-2;o.cooldown=30;}continue;}
     if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;gift.objectiveArmed=mode!=="campaign";balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
+    if(t==="fireworks"){
+     if(d<r+b.r){
+      fireworkContacts.add(o.id);
+      if(!o.touching&&!o.cooldown){
+       o.active=true;
+       o.cooldown=110;
+       b.vx=clamp(b.vx*.25+(b.x>=o.x?4:-4),-9,9);
+       b.vy=-24;
+       b.fireworkTrail=105;
+       b.fireworkColor=["#ffbb55","#ff5b5b","#65e6ff","#b98cff","#78f08a"][Math.floor(Math.random()*5)];
+       spark(b.x,b.y+8,b.fireworkColor,22);
+       spark(o.x,o.y,b.fireworkColor,14);
+       sound(880,.12);
+      }
+      o.touching=true;
+     }
+     continue;
+    }
     if(t==="snow cannon"){
      if(d<r+b.r){
       cannonContacts.add(o.id);
@@ -1703,6 +1758,7 @@ function physics(){
 
  objects.forEach(o=>{
   if(o.type==="snow cannon"&&!cannonContacts.has(o.id))o.touching=false;
+  if(o.type==="fireworks"&&!fireworkContacts.has(o.id))o.touching=false;
  });
 
  if(frames%2===0&&recording.length<3600)
@@ -1897,6 +1953,17 @@ function sprite(o){
 
  if(t==="rope"&&o.cut)return;
 
+ if(t==="fireworks"){
+  rect(x-13,y-13,26,26,"#3b304e");
+  rect(x-9,y-9,18,18,o.active?"#fff1a8":"#ffbb55");
+  rect(x-4,y-5,8,12,"#5a4366");
+  pixelLine(x,y+12,x-5,y+25,o.active?"#fff1a8":"#ff8844",3);
+  for(let i=0;i<5;i++){
+   const a=frames*.12+i*Math.PI*2/5;
+   rect(x+Math.cos(a)*19-2,y+Math.sin(a)*19-2,4,4,["#ff5b5b","#65e6ff","#b98cff","#78f08a","#ffd166"][i]);
+  }
+  return;
+ }
  if(t==="laser emitter"&&o.active)rect(x-2,y-180,4,180,"#ff3344");
  if(t==="force field"&&o.active){ctx.beginPath();ctx.arc(x,y,30*(o.size||1),0,Math.PI*2);ctx.strokeStyle=c;ctx.lineWidth=3;ctx.stroke();}
  if(t==="electric christmas tree"){for(let i=0;i<3;i++){rect(x-8-i*7,y-30+i*13,16+i*14,13,"#228844");if(o.active)rect(x-4+i*4,y-25+i*13,6,6,i%2?"#ff4444":"#ffee55");}rect(x-4,y+9,8,12,"#885533");return;}
@@ -2152,6 +2219,11 @@ function render(){
 
   if(b.collected)continue;
 
+  if(b.fireworkTrail>0){
+   ctx.globalAlpha=.38;
+   rect(b.x-b.r-5,b.y-b.r-5,(b.r+5)*2,(b.r+5)*2,b.fireworkColor||"#ffbb55");
+   ctx.globalAlpha=1;
+  }
   const c=(b.type==="normal"&&shopItems.find(x=>x[0]===progress.ballSkin&&x[4]==="ball")?.[3])||({
    snowball:"#e8faff",
    normal:themeColor("#ffdd33","#a9faff"),
@@ -3015,7 +3087,15 @@ function guide(){
 function settingsPage(){
 
  const p=openPage("GAME SETTINGS");
- paragraph(p,"Christmas Laboratory is permanently enabled. The seasonal visual theme is part of BounceForge for every player.");
+ if(session?.user?.id===LOG_ADMIN){
+  const themeToggle=button("CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF"),"#446655",()=>{
+   applyChristmasTheme(!betaTheme,true);
+   themeToggle.textContent="CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF");
+  },p);
+  paragraph(p,"Administrator theme control. Only the owner account can change this setting. The choice is saved on this browser.");
+ }else{
+  paragraph(p,"Christmas Laboratory is enabled. Theme controls are reserved for the administrator account.");
+ }
 
  function slider(name,min,max,value,fn,step=1){
 
@@ -3547,7 +3627,7 @@ const AUTH_KEY='TIM43_AUTH';
 let loadingCloud=true;
 let session=null, username='', cloudTimer, cloudBusy=false, dirty=false, disposed=false;
 try{session=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');username=session?.username||'';}catch(e){}
-function storeSession(s){session=s;try{localStorage.setItem(AUTH_KEY,JSON.stringify(s));}catch(e){}}
+function storeSession(s){session=s;try{localStorage.setItem(AUTH_KEY,JSON.stringify(s));}catch(e){}syncChristmasThemeAccess();}
 async function request(path,method='GET',body,token,prefer){
  const headers={apikey:PUBLIC_KEY,'Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;
@@ -3622,6 +3702,7 @@ async function leaderboardPage(){
 function cloudPage(){const p=openPage('CLOUD SAVES');const msg=el('p',session?'SIGNED IN AS '+username:'SIGN IN FIRST');p.appendChild(msg);if(!session){button('PLAYER PROFILE','#008855',accountPage,p);return;}button('SAVE NOW','#008855',async()=>{try{await syncCloud();msg.textContent='CLOUD SAVE COMPLETE';}catch(e){msg.textContent=e.message;}},p);button('LOAD CLOUD SAVE','#335577',async()=>{try{if(cloudBusy)throw Error('Save in progress');clearTimeout(cloudTimer);const d=await readCloud();if(!d)throw Error('No cloud save found');applyCloud(d);}catch(e){msg.textContent=e.message;}},p);paragraph(p,'Campaign wins and machine edits autosave while signed in. Save manually before closing the tab.');}
 
 const LOG_ADMIN='edb1f6d3-6c62-4e50-822e-21a78055ca74';
+syncChristmasThemeAccess();
 async function loadGameWording(){
  try{
   const rows=await request('/rest/v1/bf_game_wording?select=translations&id=eq.true');
