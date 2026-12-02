@@ -2362,6 +2362,7 @@ function mainMenu(){
  const newYearAtOpen=newYearStatus();
  const newYearLive=newYearAtOpen.active;
  const p=openPage(newYearLive?"NEW YEAR "+newYearAtOpen.year+" FIREWORKS UPDATE":"CHRISTMAS DAWN 4.4");
+ const eventHeader=p.querySelector("h2");
 
  const center=el("div","",{
   maxWidth:"850px",
@@ -2404,7 +2405,7 @@ function mainMenu(){
   }
  ));
 
- center.appendChild(el(
+ const seasonalBanner=el(
   "div",newYearLive?"NEW YEAR "+newYearAtOpen.year+" FIREWORKS EDITION":"CHRISTMAS DAWN",{
    background:themeColor("#994c20","#174c48"),
    color:"#ffffff",
@@ -2414,7 +2415,8 @@ function mainMenu(){
    fontWeight:"bold",
    letterSpacing:"3px"
   }
- ));
+ );
+ center.appendChild(seasonalBanner);
 
  const machine=el("canvas","",{
   width:"100%",
@@ -2641,6 +2643,9 @@ function mainMenu(){
   for(let i=0;i<20;i++){g.fillStyle=i%2?'#ff526e':'#59ffad';g.fillRect(15+i*40,5,7,5);}
   }
 
+  const liveEvent=newYearStatus();
+  if(eventHeader)eventHeader.textContent=liveEvent.active?"NEW YEAR "+liveEvent.year+" FIREWORKS UPDATE":"CHRISTMAS DAWN 4.4";
+  seasonalBanner.textContent=liveEvent.active?"NEW YEAR "+liveEvent.year+" FIREWORKS EDITION":"CHRISTMAS DAWN";
   drawNewYearFireworks();
   requestAnimationFrame(drawMachine);
 
