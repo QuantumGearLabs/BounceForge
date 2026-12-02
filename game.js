@@ -318,7 +318,8 @@ function makeBall(x,y,type="normal"){
   x,y,vx:0,vy:0,r:data[0],
   mass:data[1],bounce:data[2],
   gravity:1,warp:0,type,
-  collected:false,trigger:null
+  collected:false,trigger:null,
+  travelled:0,objectiveArmed:false
  };
 }
 
@@ -466,7 +467,7 @@ function freeBuild(editor=false){
  reset();
 }
 
-const OBJECTIVE_MIN_TRAVEL_X=100;
+const OBJECTIVE_MIN_TRAVEL_X=180;
 function toggleRun(){
  if(won)reset();
  replayIndex=-1;
@@ -478,12 +479,8 @@ function toggleRun(){
   // an objective. This prevents dropping a ball straight into a nearby goal.
   balls.forEach(b=>{
    b.runStartX=b.x;
-   // A pre-placed ball must first move farther away from the goal than
-   // where it started. A straight gravity drop toward the goal cannot arm it.
-   b.goalStartDistance=Math.hypot(
-    b.x-(goal.x+goal.w/2),b.y-(goal.y+goal.h/2)
-   );
-   b.objectiveArmed=mode!=="campaign";
+   if(!Number.isFinite(b.travelled))b.travelled=0;
+   if(mode!=="campaign")b.objectiveArmed=true;
   });
  }
  update();
@@ -1146,6 +1143,12 @@ function localPower(o,power){
  return best?power.get(best.id):0;
 }
 
+function ballTouchesGoal(ball){
+ const closestX=clamp(ball.x,goal.x,goal.x+goal.w);
+ const closestY=clamp(ball.y,goal.y,goal.y+goal.h);
+ return Math.hypot(ball.x-closestX,ball.y-closestY)<=ball.r;
+}
+
 // PHYSICS ENGINE
 
 function physics(){
@@ -1248,17 +1251,15 @@ function physics(){
 
    if(b.warp>0)b.warp--;
 
+   const previousX=b.x,previousY=b.y;
    b.vy+=settings.gravity*b.gravity/4;
    b.vx*=.999;
    b.x+=b.vx/4;
    b.y+=b.vy/4;
 
    if(mode==="campaign"&&!b.objectiveArmed){
-    const distanceFromGoal=Math.hypot(
-     b.x-(goal.x+goal.w/2),b.y-(goal.y+goal.h/2)
-    );
-    if(distanceFromGoal>=(b.goalStartDistance??distanceFromGoal)+120)
-     b.objectiveArmed=true;
+    b.travelled=(b.travelled||0)+Math.hypot(b.x-previousX,b.y-previousY);
+    if(b.travelled>=OBJECTIVE_MIN_TRAVEL_X)b.objectiveArmed=true;
    }
 
    for(const o of objects){
@@ -1281,7 +1282,7 @@ function physics(){
 
     if(t==="force field"&&o.active){if(d<r+b.r){b.x=o.x+dx/d*(r+b.r);b.y=o.y+dy/d*(r+b.r);const v=b.vx*dx/d+b.vy*dy/d;if(v<0){b.vx-=2*v*dx/d;b.vy-=2*v*dy/d;}}continue;}
     if(t==="robotic arm"||t==="hydraulic piston"){if(o.active&&!o.cooldown&&d<r+b.r){b.vx=t==="robotic arm"?8:18;b.vy=t==="robotic arm"?-15:-2;o.cooldown=30;}continue;}
-    if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;gift.objectiveArmed=true;balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
+    if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;gift.objectiveArmed=mode!=="campaign";balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
     if(["nuclear reactor","tesla coil","cooling tower","steam turbine","energy cell","snow cannon","electric christmas tree","laser emitter"].includes(t))continue;
     if(t==="laser"){
 
@@ -1659,8 +1660,7 @@ function physics(){
 
  if(objective==="goal"&&balls.some(b=>
   !b.collected&&(mode!=="campaign"||b.objectiveArmed)&&
-  b.x>goal.x&&b.x<goal.x+goal.w&&b.y>goal.y&&
-  b.y<goal.y+goal.h
+  ballTouchesGoal(b)
  ))win();
 
  if(objective==="bulb"&&objects.some(o=>
