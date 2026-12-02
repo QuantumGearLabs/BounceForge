@@ -6,9 +6,8 @@
 
 window.TIM?.destroy?.();
 
-let betaTheme=true;
-try{betaTheme=localStorage.getItem('TIM44_CHRISTMAS_THEME')!=='off';}catch(e){}
-const themeColor=(classic,beta)=>betaTheme?beta:classic;
+const betaTheme=true;
+const themeColor=(classic,beta)=>beta;
 const W=1000,H=600;
 const KEY="TIM_MECHANICAL_43";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -3016,17 +3015,7 @@ function guide(){
 function settingsPage(){
 
  const p=openPage("GAME SETTINGS");
- const betaButton=button("CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF"),"#446655",()=>{
-  betaTheme=!betaTheme;
-  try{localStorage.setItem('TIM44_CHRISTMAS_THEME',betaTheme?'on':'off');}catch(e){}
-  festiveStyle.media=betaTheme?"all":"not all";
-  root.querySelectorAll('.tim-festive').forEach(e=>e.hidden=!betaTheme);
-  const palette=Object.entries({"#101020":"#081725","#202038":"#102c40","#997744":"#45d7dc","#ffdd33":"#a9faff","#19192d":"#0c2030","#25253e":"#153247","#777766":"#438c9e"});
-  const normalize=c=>{const e=document.createElement('span');e.style.color=c;return e.style.color;};
-  for(const e of [root,...root.querySelectorAll('*')]) for(const prop of ['backgroundColor','color','borderColor','borderBottomColor']) for(const [a,b] of palette){if(e.style[prop]===normalize(betaTheme?a:b)){e.style[prop]=betaTheme?b:a;break;}}
-  settingsPage();
- },p);
- paragraph(p,"Christmas Dawn visual theme. Switch off for classic graphics. Your choice is saved on this browser. Gameplay and online progress are unchanged.");
+ paragraph(p,"Christmas Laboratory is permanently enabled. The seasonal visual theme is part of BounceForge for every player.");
 
  function slider(name,min,max,value,fn,step=1){
 
