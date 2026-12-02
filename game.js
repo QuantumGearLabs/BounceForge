@@ -83,7 +83,7 @@ const parts=[
  ["energy cell", "#66ee88", "point", "Stores power until reset."],
  ["hydraulic piston", "#ddaa66", "point", "Powered horizontal push."],
  ["force field", "#55ccff", "point", "Powered circular barrier."],
- ["snow cannon", "#cceeff", "point", "Launches snowballs when powered."],
+ ["snow cannon", "#cceeff", "point", "Launches a snowball when hit by a ball."],
  ["mystery present", "#ff5577", "point", "Releases a surprise ball on contact."],
  ["electric christmas tree", "#33bb66", "point", "Lights up when powered."]
 ];
@@ -300,7 +300,7 @@ function object(type,x,y,x2,y2,locked=false){
  return {
   id:nextId++,type,x,y,x2,y2,locked,
   size:1,angle:0,active:false,used:false,
-  cooldown:0,delay:180,phase:0,
+  cooldown:0,delay:180,phase:0,touching:false,
   motorSpeed:1,reverse:false,enabled:true,
   cut:false,driveSpeed:0
  };
@@ -377,6 +377,7 @@ function reset(){
   o.active=false;
   o.used=false;
   o.cooldown=0;
+  o.touching=false;
   o.angle=0;
   o.phase=0;
   o.cut=false;
@@ -1215,9 +1216,9 @@ function physics(){
  for(const o of objects){
  if(o.type==="cooling tower")o.active=objects.some(a=>a.type==="nuclear reactor"&&dist(a,o)<180);
  if(o.type==="steam turbine")o.active=objects.some(a=>a.type==="cooling tower"&&a.active&&dist(a,o)<180);
- if(["robotic arm","laser emitter","hydraulic piston","force field","snow cannon","electric christmas tree"].includes(o.type))o.active=powered(o);
+ if(["robotic arm","laser emitter","hydraulic piston","force field","electric christmas tree"].includes(o.type))o.active=powered(o);
  if(o.type==="laser emitter"&&o.active)for(const a of objects)if(a.type==="switch"&&Math.abs(a.x-o.x)<20&&a.y<o.y&&a.y>o.y-180)a.active=true;
- if(o.type==="snow cannon"&&o.active&&!o.cooldown&&balls.length<100){const b=makeBall(o.x+35,o.y-20,"snowball");b.vx=9;b.vy=-8;balls.push(b);o.cooldown=120;}
+
  }
  const power=mechanicalNetwork();
 
@@ -1242,6 +1243,8 @@ function physics(){
    o.phase+=o.driveSpeed*90;
 
  }
+
+ const cannonContacts=new Set();
 
  for(let sub=0;sub<4;sub++){
 
@@ -1283,7 +1286,24 @@ function physics(){
     if(t==="force field"&&o.active){if(d<r+b.r){b.x=o.x+dx/d*(r+b.r);b.y=o.y+dy/d*(r+b.r);const v=b.vx*dx/d+b.vy*dy/d;if(v<0){b.vx-=2*v*dx/d;b.vy-=2*v*dy/d;}}continue;}
     if(t==="robotic arm"||t==="hydraulic piston"){if(o.active&&!o.cooldown&&d<r+b.r){b.vx=t==="robotic arm"?8:18;b.vy=t==="robotic arm"?-15:-2;o.cooldown=30;}continue;}
     if(t==="mystery present"){if(!o.used&&d<r+b.r&&balls.length<100){o.used=true;const gift=makeBall(o.x+35,o.y-30,["basketball","bowling ball","tennis ball"][Math.floor(Math.random()*3)]);gift.vy=-7;gift.objectiveArmed=mode!=="campaign";balls.push(gift);spark(o.x,o.y,"#ff5577");}continue;}
-    if(["nuclear reactor","tesla coil","cooling tower","steam turbine","energy cell","snow cannon","electric christmas tree","laser emitter"].includes(t))continue;
+    if(t==="snow cannon"){
+     if(d<r+b.r){
+      cannonContacts.add(o.id);
+      if(!o.touching&&!o.cooldown&&balls.length<100){
+       o.active=true;
+       o.cooldown=90;
+       const shot=makeBall(o.x+35,o.y-20,"snowball");
+       shot.vx=9;shot.vy=-8;
+       shot.objectiveArmed=mode!=="campaign";
+       balls.push(shot);
+       spark(o.x,o.y,"#cceeff");
+       sound(620,.06);
+      }
+      o.touching=true;
+     }
+     continue;
+    }
+    if(["nuclear reactor","tesla coil","cooling tower","steam turbine","energy cell","electric christmas tree","laser emitter"].includes(t))continue;
     if(t==="laser"){
 
      if(Math.abs(dx)<15&&dy>-120&&dy<15)
@@ -1646,6 +1666,10 @@ function physics(){
    }
   }
  }
+
+ objects.forEach(o=>{
+  if(o.type==="snow cannon"&&!cannonContacts.has(o.id))o.touching=false;
+ });
 
  if(frames%2===0&&recording.length<3600)
   recording.push(copy(balls));
