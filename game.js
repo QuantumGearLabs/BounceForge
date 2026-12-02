@@ -155,10 +155,45 @@ root.id="tim-ultimate";
 const festiveStyle=el('style');
 festiveStyle.textContent=`#tim-ultimate button{border:1px solid #438c9e!important;border-radius:5px!important;box-shadow:0 0 7px #45d7ff33!important;text-shadow:0 1px 2px #000} #tim-ultimate button:hover{filter:brightness(1.3);outline:1px solid #baffff} #tim-ultimate input,#tim-ultimate textarea{color:#e8ffff;background:#172b40;border:1px solid #438c9e} #tim-ultimate .tim-festive{background:linear-gradient(110deg,#19344c,#102d40,#391a32);border:1px solid #70eaff;padding:10px;text-align:center;color:#d9ffff;letter-spacing:1px;box-shadow:0 0 15px #45d7ff44} @keyframes timPulse{50%{opacity:.45}} #tim-ultimate .tim-lights{animation:timPulse 2s infinite alternate}`;
 root.appendChild(festiveStyle); festiveStyle.media=betaTheme?"all":"not all";
+function newYearStatus(now=new Date()){
+ const year=now.getFullYear();
+ const thisNewYearStart=new Date(year,11,31,0,0,0,0);
+ const thisNewYearEnd=new Date(year+1,0,2,0,0,0,0);
+ const lastNewYearStart=new Date(year-1,11,31,0,0,0,0);
+ const thisJanuaryEnd=new Date(year,0,2,0,0,0,0);
+ if(now>=thisNewYearStart&&now<thisNewYearEnd)
+  return {active:true,year:year+1,target:new Date(year+1,0,1,0,0,0,0),remaining:0};
+ if(now>=lastNewYearStart&&now<thisJanuaryEnd)
+  return {active:true,year,target:new Date(year,0,1,0,0,0,0),remaining:0};
+ const target=new Date(year+1,0,1,0,0,0,0);
+ return {active:false,year:year+1,target,remaining:Math.max(0,target-now)};
+}
+const newYearClocks=new Set();
+function newYearClock(parent){
+ const panel=el('div','',{marginTop:'8px'});
+ panel.className='tim-festive';
+ const heading=el('div','NEW YEAR COUNTDOWN');
+ const clock=el('strong','');
+ panel.append(heading,clock);
+ parent.appendChild(panel);
+ newYearClocks.add(clock);
+ tickNewYear();
+}
+function tickNewYear(){
+ const state=newYearStatus();
+ const pad=n=>String(n).padStart(2,'0');
+ const total=Math.ceil(state.remaining/1000);
+ for(const clock of newYearClocks){
+  if(!clock.isConnected){newYearClocks.delete(clock);continue;}
+  clock.textContent=state.active
+   ?'HAPPY NEW YEAR '+state.year+' - FIREWORKS LIVE'
+   :Math.floor(total/86400)+'D : '+pad(Math.floor(total/3600)%24)+'H : '+pad(Math.floor(total/60)%60)+'M : '+pad(total%60)+'S';
+ }
+}
 const festiveClocks=new Set();
 function festiveClock(parent){const panel=el('div','');panel.className='tim-festive';panel.hidden=!betaTheme;const clock=el('strong');panel.append(el('div','CHRISTMAS LABORATORY // COUNTDOWN'),clock);parent.appendChild(panel);festiveClocks.add(clock);tickFestive();}
 function tickFestive(){const now=new Date();let year=now.getFullYear();if(now.getMonth()===11&&now.getDate()>25)year++;const target=new Date(year,11,25);const seconds=Math.max(0,Math.ceil((target-now)/1000));const pad=n=>String(n).padStart(2,'0');for(const clock of festiveClocks){if(!clock.isConnected){festiveClocks.delete(clock);continue;}clock.textContent=seconds===0?'MERRY CHRISTMAS!':`${Math.floor(seconds/86400)}D : ${pad(Math.floor(seconds/3600)%24)}H : ${pad(Math.floor(seconds/60)%60)}M : ${pad(seconds%60)}S`;}}
-const festiveTimer=setInterval(tickFestive,1000);
+const festiveTimer=setInterval(()=>{tickFestive();tickNewYear();},1000);
 document.getElementById(root.id)?.remove();
 document.body.appendChild(root);
 
@@ -2324,7 +2359,9 @@ function paragraph(parent,t){
 
 function mainMenu(){
 
- const p=openPage("CHRISTMAS DAWN 4.4");
+ const newYearAtOpen=newYearStatus();
+ const newYearLive=newYearAtOpen.active;
+ const p=openPage(newYearLive?"NEW YEAR "+newYearAtOpen.year+" FIREWORKS UPDATE":"CHRISTMAS DAWN 4.4");
 
  const center=el("div","",{
   maxWidth:"850px",
@@ -2337,13 +2374,16 @@ function mainMenu(){
  });
 
  p.appendChild(center);
- if(betaTheme){
- center.style.background='radial-gradient(ellipse at top,#16475c,#081725 75%)';
- center.style.border='2px solid #70eaff';center.style.boxShadow='0 0 30px #45d7ff44';
- const lights=el('div','CHRISTMAS LIGHTS',{color:'#ff627c',letterSpacing:'9px',marginBottom:'12px'});lights.className='tim-lights';center.appendChild(lights);
- center.appendChild(el('div','CHRISTMAS LABORATORY // DAWN PROTOCOL',{color:'#a9faff',letterSpacing:'2px',marginBottom:'12px'}));
- festiveClock(center);
+ if(betaTheme||newYearLive){
+  center.style.background='radial-gradient(ellipse at top,#16475c,#081725 75%)';
+  center.style.border='2px solid #70eaff';
+  center.style.boxShadow='0 0 30px #45d7ff44';
+  const lights=el('div',newYearLive?'NEW YEAR FIREWORKS':'CHRISTMAS LIGHTS',{color:newYearLive?'#ffe08a':'#ff627c',letterSpacing:'9px',marginBottom:'12px'});
+  lights.className='tim-lights';center.appendChild(lights);
+  center.appendChild(el('div',newYearLive?'NEW YEAR CELEBRATION // '+newYearAtOpen.year:'CHRISTMAS LABORATORY // DAWN PROTOCOL',{color:'#a9faff',letterSpacing:'2px',marginBottom:'12px'}));
+  if(betaTheme)festiveClock(center);
  }
+ newYearClock(center);
 
  center.appendChild(el(
   "div","QUANTUMGEAR LABS PRESENTS",{
@@ -2365,7 +2405,7 @@ function mainMenu(){
  ));
 
  center.appendChild(el(
-  "div","CHRISTMAS DAWN",{
+  "div",newYearLive?"NEW YEAR "+newYearAtOpen.year+" FIREWORKS EDITION":"CHRISTMAS DAWN",{
    background:themeColor("#994c20","#174c48"),
    color:"#ffffff",
    border:"4px solid #ffbb55",
@@ -2392,6 +2432,43 @@ function mainMenu(){
  g.imageSmoothingEnabled=false;
 
  let angle=0;
+ let fireworksFrame=0;
+ const fireworkRockets=[];
+ const fireworkSparks=[];
+ const fireworkColors=["#ff5b5b","#ffd166","#65e6ff","#b98cff","#78f08a","#ff91d0"];
+ function drawNewYearFireworks(){
+  if(!newYearStatus().active)return;
+  fireworksFrame++;
+  if(fireworksFrame%46===0){
+   const x=65+Math.random()*670;
+   fireworkRockets.push({x,y:220,targetY:38+Math.random()*95,color:fireworkColors[Math.floor(Math.random()*fireworkColors.length)]});
+  }
+  g.save();
+  for(let i=fireworkRockets.length-1;i>=0;i--){
+   const rocket=fireworkRockets[i];
+   rocket.y-=4.4;
+   g.fillStyle=rocket.color;
+   g.globalAlpha=.85;
+   g.fillRect(rocket.x,rocket.y,3,7);
+   if(rocket.y<=rocket.targetY){
+    for(let j=0;j<30;j++){
+     const a=Math.PI*2*j/30+Math.random()*.12;
+     const speed=1.1+Math.random()*2.8;
+     fireworkSparks.push({x:rocket.x,y:rocket.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:34+Math.random()*22,maxLife:56,color:rocket.color});
+    }
+    fireworkRockets.splice(i,1);
+   }
+  }
+  for(let i=fireworkSparks.length-1;i>=0;i--){
+   const spark=fireworkSparks[i];
+   spark.x+=spark.vx;spark.y+=spark.vy;spark.vy+=.045;spark.vx*=.985;spark.life--;
+   g.globalAlpha=Math.max(0,spark.life/spark.maxLife);
+   g.fillStyle=spark.color;
+   g.fillRect(spark.x,spark.y,3,3);
+   if(spark.life<=0)fireworkSparks.splice(i,1);
+  }
+  g.restore();
+ }
 
  function drawGear(x,y,r,a,color){
 
@@ -2564,6 +2641,7 @@ function mainMenu(){
   for(let i=0;i<20;i++){g.fillStyle=i%2?'#ff526e':'#59ffad';g.fillRect(15+i*40,5,7,5);}
   }
 
+  drawNewYearFireworks();
   requestAnimationFrame(drawMachine);
 
  }
