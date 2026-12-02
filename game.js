@@ -155,12 +155,10 @@ root.id="tim-ultimate";
 const festiveStyle=el('style');
 festiveStyle.textContent=`#tim-ultimate button{border:1px solid #438c9e!important;border-radius:5px!important;box-shadow:0 0 7px #45d7ff33!important;text-shadow:0 1px 2px #000} #tim-ultimate button:hover{filter:brightness(1.3);outline:1px solid #baffff} #tim-ultimate input,#tim-ultimate textarea{color:#e8ffff;background:#172b40;border:1px solid #438c9e} #tim-ultimate .tim-festive{background:linear-gradient(110deg,#19344c,#102d40,#391a32);border:1px solid #70eaff;padding:10px;text-align:center;color:#d9ffff;letter-spacing:1px;box-shadow:0 0 15px #45d7ff44} @keyframes timPulse{50%{opacity:.45}} #tim-ultimate .tim-lights{animation:timPulse 2s infinite alternate}`;
 root.appendChild(festiveStyle); festiveStyle.media=betaTheme?"all":"not all";
-function applyChristmasTheme(enabled,persist=false){
+const CHRISTMAS_THEME_KEY="__bf_christmas_theme";
+function applyChristmasTheme(enabled){
  const previous=betaTheme;
  betaTheme=Boolean(enabled);
- if(persist&&session?.user?.id===LOG_ADMIN){
-  try{localStorage.setItem("TIM44_CHRISTMAS_THEME",betaTheme?"on":"off");}catch(e){}
- }
  festiveStyle.media=betaTheme?"all":"not all";
  root.querySelectorAll(".tim-festive").forEach(e=>e.hidden=!betaTheme);
  const palette=[
@@ -177,13 +175,6 @@ function applyChristmasTheme(enabled,persist=false){
    }
   }
  }
-}
-function syncChristmasThemeAccess(){
- if(session?.user?.id===LOG_ADMIN){
-  let enabled=true;
-  try{enabled=localStorage.getItem("TIM44_CHRISTMAS_THEME")!=="off";}catch(e){}
-  applyChristmasTheme(enabled,false);
- }else applyChristmasTheme(true,false);
 }
 function newYearStatus(now=new Date()){
  const year=now.getFullYear();
@@ -3088,13 +3079,33 @@ function settingsPage(){
 
  const p=openPage("GAME SETTINGS");
  if(session?.user?.id===LOG_ADMIN){
-  const themeToggle=button("CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF"),"#446655",()=>{
-   applyChristmasTheme(!betaTheme,true);
-   themeToggle.textContent="CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF");
+  const themeMessage=el("p","This changes the shared theme for all players.",{color:"#a9faff"});
+  p.appendChild(themeMessage);
+  const themeToggle=button("CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF"),"#446655",async()=>{
+   try{
+    if(session?.user?.id!==LOG_ADMIN)throw Error("Administrator sign-in required.");
+    themeToggle.disabled=true;
+    themeMessage.textContent="SAVING SHARED THEME...";
+    const rows=await request("/rest/v1/bf_game_wording?select=translations&id=eq.true");
+    const translations={...(rows?.[0]?.translations||{})};
+    const next=!betaTheme;
+    translations[CHRISTMAS_THEME_KEY]=next;
+    const t=await token();
+    await request("/rest/v1/bf_game_wording?on_conflict=id","POST",{
+     id:true,translations,updated_at:new Date().toISOString()
+    },t,"resolution=merge-duplicates,return=minimal");
+    applyChristmasTheme(next);
+    themeToggle.textContent="CHRISTMAS LABORATORY: "+(betaTheme?"ON":"OFF");
+    themeMessage.textContent="SAVED. The shared theme is now "+(betaTheme?"ON":"OFF")+". Players will see it when they load or refresh the game.";
+   }catch(e){
+    themeMessage.textContent="THEME SAVE FAILED: "+e.message;
+   }finally{
+    themeToggle.disabled=false;
+   }
   },p);
-  paragraph(p,"Administrator theme control. Only the owner account can change this setting. The choice is saved on this browser.");
+  paragraph(p,"Only the administrator account can change the shared Christmas Laboratory theme.");
  }else{
-  paragraph(p,"Christmas Laboratory is enabled. Theme controls are reserved for the administrator account.");
+  paragraph(p,"Christmas Laboratory is controlled by the administrator for all players.");
  }
 
  function slider(name,min,max,value,fn,step=1){
@@ -3627,7 +3638,7 @@ const AUTH_KEY='TIM43_AUTH';
 let loadingCloud=true;
 let session=null, username='', cloudTimer, cloudBusy=false, dirty=false, disposed=false;
 try{session=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');username=session?.username||'';}catch(e){}
-function storeSession(s){session=s;try{localStorage.setItem(AUTH_KEY,JSON.stringify(s));}catch(e){}syncChristmasThemeAccess();}
+function storeSession(s){session=s;try{localStorage.setItem(AUTH_KEY,JSON.stringify(s));}catch(e){}}
 async function request(path,method='GET',body,token,prefer){
  const headers={apikey:PUBLIC_KEY,'Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;
@@ -3702,13 +3713,17 @@ async function leaderboardPage(){
 function cloudPage(){const p=openPage('CLOUD SAVES');const msg=el('p',session?'SIGNED IN AS '+username:'SIGN IN FIRST');p.appendChild(msg);if(!session){button('PLAYER PROFILE','#008855',accountPage,p);return;}button('SAVE NOW','#008855',async()=>{try{await syncCloud();msg.textContent='CLOUD SAVE COMPLETE';}catch(e){msg.textContent=e.message;}},p);button('LOAD CLOUD SAVE','#335577',async()=>{try{if(cloudBusy)throw Error('Save in progress');clearTimeout(cloudTimer);const d=await readCloud();if(!d)throw Error('No cloud save found');applyCloud(d);}catch(e){msg.textContent=e.message;}},p);paragraph(p,'Campaign wins and machine edits autosave while signed in. Save manually before closing the tab.');}
 
 const LOG_ADMIN='edb1f6d3-6c62-4e50-822e-21a78055ca74';
-syncChristmasThemeAccess();
 async function loadGameWording(){
  try{
   const rows=await request('/rest/v1/bf_game_wording?select=translations&id=eq.true');
   const saved=rows?.[0]?.translations;
-  if(saved&&typeof saved==='object'&&!Array.isArray(saved))Object.assign(gameWording,saved);
- }catch(e){console.warn('Game wording could not be loaded:',e.message);}
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+   if(typeof saved[CHRISTMAS_THEME_KEY]==="boolean")applyChristmasTheme(saved[CHRISTMAS_THEME_KEY]);
+   Object.entries(saved).forEach(([key,value])=>{
+    if(key!==CHRISTMAS_THEME_KEY)gameWording[key]=value;
+   });
+  }
+ }catch(e){console.warn('Shared game settings could not be loaded:',e.message);}
 }
 function wordingEditor(){
  if(session?.user?.id!==LOG_ADMIN)return;
@@ -3730,6 +3745,9 @@ function wordingEditor(){
    msg.textContent='SAVING...';
    const translations={};
    list.querySelectorAll('textarea').forEach(input=>{const value=input.value.trim();if(value&&value!==input.dataset.original)translations[input.dataset.original]=value;});
+   const existingRows=await request('/rest/v1/bf_game_wording?select=translations&id=eq.true');
+   const savedTheme=existingRows?.[0]?.translations?.[CHRISTMAS_THEME_KEY];
+   if(typeof savedTheme==="boolean")translations[CHRISTMAS_THEME_KEY]=savedTheme;
    const t=await token();
    await request('/rest/v1/bf_game_wording?on_conflict=id','POST',{id:true,translations,updated_at:new Date().toISOString()},t,'resolution=merge-duplicates,return=minimal');
    Object.keys(gameWording).forEach(k=>delete gameWording[k]);Object.assign(gameWording,translations);
